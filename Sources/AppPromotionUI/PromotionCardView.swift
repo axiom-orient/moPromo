@@ -39,26 +39,43 @@ public struct PromotionCardView: View {
         case advertisement(open: (PromotionCard) -> Void, about: (PromotionCard) -> Void)
     }
 
-    private let card: PromotionCard
+    private let sourceCard: PromotionCard
     private let language: String
     private let style: Style
     private let presentation: Presentation
-    private let icon: Image?
-    private let artwork: Image?
+    private let sourceIcon: Image?
+    private let sourceArtwork: Image?
+    @State private var interaction: Interaction?
+    private var card: PromotionCard { interaction?.card ?? sourceCard }
+    private var icon: Image? { interaction.map(\.icon) ?? sourceIcon }
+    private var artwork: Image? { interaction.map(\.artwork) ?? sourceArtwork }
+
+    private struct Interaction {
+        let card: PromotionCard
+        let icon: Image?
+        let artwork: Image?
+    }
 
     public init(card: PromotionCard, language: String, style: Style,
                 presentation: Presentation, icon: Image? = nil, artwork: Image? = nil) {
-        self.card = card
+        self.sourceCard = card
         self.language = Locale(identifier: language).language.languageCode?.identifier ?? "en"
         self.style = style
-        self.presentation = presentation; self.icon = icon; self.artwork = artwork
+        self.presentation = presentation; self.sourceIcon = icon; self.sourceArtwork = artwork
     }
 
     public var body: some View {
+        let displayedCard = card
         ZStack(alignment: .topTrailing) {
             if case let .advertisement(open, _) = presentation, card.destinationURL != nil {
-                Button { open(card) } label: { creative }
-                    .buttonStyle(PromotionPressStyle())
+                Button { open(displayedCard) } label: { creative }
+                    .buttonStyle(PromotionPressStyle { pressed in
+                        if pressed {
+                            interaction = Interaction(card: displayedCard, icon: icon, artwork: artwork)
+                        } else {
+                            interaction = nil
+                        }
+                    })
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: card.title + ", " + card.description + ", " + adAttribution))
                     .accessibilityHint(Text(verbatim: actionDescription))
@@ -67,7 +84,7 @@ public struct PromotionCardView: View {
                 creative
             }
             if case let .advertisement(_, about) = presentation {
-                Button { about(card) } label: {
+                Button { about(displayedCard) } label: {
                     Image(systemName: "info.circle")
                         .font(style.caption)
                         .frame(width: 44, height: 44)
@@ -201,8 +218,10 @@ public struct PromotionCardView: View {
 }
 
 private struct PromotionPressStyle: ButtonStyle {
+    let pressChanged: (Bool) -> Void
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.65 : 1)
+            .onChange(of: configuration.isPressed) { _, pressed in pressChanged(pressed) }
     }
 }
 #endif

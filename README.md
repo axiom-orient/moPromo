@@ -9,7 +9,7 @@ Swift 6 · iOS 17+ · macOS 14+ · no external package dependencies.
 ```swift
 .package(
     url: "https://github.com/axiom-orient/AppPromotion.git",
-    exact: "0.3.0"
+    exact: "0.3.1"
 )
 ```
 
@@ -102,7 +102,7 @@ Use a `/v4/campaigns.json` endpoint for up to 128 campaigns (128 KiB), optional 
 
 The existing `PromotionTarget`, `PromotionFeedClient`, `PromotionTimeline`, `PromotionCardView` and `PromotionCard.read` APIs remain available. The v2 path still takes an app-owned registry; remote title and destination fields never override it. A locally approved `PromotionDestination` can now supply a web link as well as the existing numeric App Store ID.
 
-The new `PromotionPlacement` explicitly requires v3. A v2 response is reported as an unsupported schema; it is never silently treated as v3 or merged with local approvals. Keep `/v2/campaigns.json` in place for existing clients and use a separate `/v3/campaigns.json` URL when opting in.
+`PromotionPlacement` explicitly requires v3 or v4. A v2 response is reported as an unsupported schema; it is never silently treated as an operator-approved catalog or merged with local approvals. Preserve existing endpoints and use a separate URL when opting in to another schema.
 
 For custom state ownership, use `PromotionFeedClient.fetch()` and `feed.rotation(host:language:)` for v3, or `feed.rotation(host:targets:language:)` for v2. `PromotionTimeline` and `PromotionCardView` remain presentation-only alternatives to the ready-made connection.
 
@@ -110,7 +110,7 @@ For custom state ownership, use `PromotionFeedClient.fetch()` and `feed.rotation
 
 Catalog and image requests contain no app/user IDs, locale, authentication, cookies, records, receipts or telemetry. The selected HTTPS/CDN origin still receives normal connection metadata, including IP addresses. The destination website or store has its own privacy behavior after the person opens it; the SDK does not guarantee that site's analytics policy.
 
-Transport rejects redirects and caps catalogs at 32 KiB. Optional icons use the catalog origin and the existing `/v2/assets/<sha256>.png` or `.jpg` path, at most 96 KiB. Bytes must match the digest and decode as one static PNG/JPEG frame up to 256×256 pixels. Invalid artwork is reported and omitted; the same valid text card remains. A verified image never extends an expired card's lease.
+Transport rejects redirects. Catalog limits are 32 KiB for v2/v3 and 128 KiB for v4. Optional icons use the catalog origin and the existing `/v2/assets/<sha256>.png` or `.jpg` path, at most 96 KiB. Bytes must match the digest and decode as one static PNG/JPEG frame up to 256×256 pixels. Invalid artwork is reported and omitted; the same valid text card remains. A verified image never extends an expired card's lease.
 
 Your app owns its Store, navigation, consent, reporting, design tokens and persistence. The package cannot alter application data, IDs, receipts, generation recovery or automatic sharing.
 
@@ -118,8 +118,8 @@ Your app owns its Store, navigation, consent, reporting, design tokens and persi
 
 Library code is MIT; see [LICENSE](LICENSE). Optional app icons and brand names are excluded; see [NOTICE](NOTICE.md).
 
-The 0.2.0 source renewal is a prerelease. Package compilation and the two approved new-risk checks passed; their scope is recorded in [RENEWAL](docs/RENEWAL.md). No live catalog request, three-app build/test or hosting deployment is part of this renewal.
+Version 0.3.1 preserves the pressed creative and destination through a catalog rotation. Package and isolated native interaction checks are recorded in [RENEWAL](docs/RENEWAL.md). Host apps own their integration and production acceptance evidence.
 
 ### 운영 요약
 
-v3는 승인한 서버 URL과 현재 앱 ID만 설정합니다. 광고명·문구·목적지·일정은 JSON에서 바꾸고, 앱에는 카드 한 장만 표시합니다. 자기 앱과 만료 광고는 제외하며 광고가 없으면 행과 여백도 만들지 않습니다. 기존 v2 로컬 승인과 앱 데이터·ID·receipt·자동 공유는 그대로 보존합니다.
+v3/v4는 승인한 서버 URL과 현재 앱 ID만 설정합니다. 광고명·문구·목적지·일정은 서버에서 바꾸고, 앱에는 카드 한 장만 표시합니다. 자기 앱과 만료 광고는 제외하며 광고가 없으면 행과 여백도 만들지 않습니다. 기존 v2 로컬 승인과 앱 데이터·ID·receipt·자동 공유는 그대로 보존합니다.

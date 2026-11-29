@@ -34,3 +34,9 @@ GitHub tag/release publication is a separate manual delivery step. Source public
 The entire creative opens its displayed destination in one action. Information/reporting is a sibling button and never opens the destination. Compact, editorial and visual native layouts share the host styling. Schema 4 adds optional hashed artwork (512 KiB, 1600px), Japanese copy and up to 128 campaigns/128 KiB. Versions 2/3 retain their original selection, size and 12-campaign limits. The publisher must continue separate compatible v1/v3 responses for 0.2.0 installations. No app records, ad identifiers, telemetry or persistent cache are added.
 
 Package compilation and five Swift tests passed on 2026-11-29, including the original trust/lease tests and the new v4 capacity, legacy compatibility, Japanese and asset-path tests. App builds, native interactions and CMS integration are recorded separately in the app-group acceptance record.
+
+## 0.3.1 interaction correction
+
+A controlled native test reproduced a destination change in 0.3.0: the touch began on card A, the source rotated while held, and release opened card B. The card now keeps only its pressed creative and destination in transient SwiftUI state, then releases that state on completion or cancellation. Public models, catalog schemas and initializers are unchanged.
+
+On the existing iPhone 17 Pro Max iOS 26.5 Simulator, four isolated UI checks passed: all three whole-card layouts with independent information actions, missing optional artwork, rotation during a held press, and cancellation followed by opening the next card. Five package tests also passed. These checks used a disposable component fixture, not customer app data.
