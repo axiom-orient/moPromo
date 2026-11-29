@@ -44,63 +44,129 @@ public struct PromotionCardView: View {
     private let style: Style
     private let presentation: Presentation
     private let icon: Image?
+    private let artwork: Image?
 
     public init(card: PromotionCard, language: String, style: Style,
-                presentation: Presentation, icon: Image? = nil) {
+                presentation: Presentation, icon: Image? = nil, artwork: Image? = nil) {
         self.card = card
         self.language = Locale(identifier: language).language.languageCode?.identifier ?? "en"
         self.style = style
-        self.presentation = presentation; self.icon = icon
+        self.presentation = presentation; self.icon = icon; self.artwork = artwork
     }
 
     public var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            if let icon {
-                icon.resizable().scaledToFit()
-                    .frame(width: 48, height: 48)
-                    .clipShape(RoundedRectangle(cornerRadius: 11))
-                    .accessibilityHidden(true)
+        ZStack(alignment: .topTrailing) {
+            if case let .advertisement(open, _) = presentation, card.destinationURL != nil {
+                Button { open(card) } label: { creative }
+                    .buttonStyle(PromotionPressStyle())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: card.title + ", " + card.description + ", " + adAttribution))
+                    .accessibilityHint(Text(verbatim: actionDescription))
+                    .accessibilityIdentifier("promotion.open")
+            } else {
+                creative
             }
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(verbatim: card.title)
-                        .font(style.title).foregroundStyle(style.ink)
-                    Text(verbatim: adAttribution)
-                        .font(style.caption).foregroundStyle(style.secondaryInk)
-                }
-                Text(verbatim: card.description)
-                    .font(style.body).foregroundStyle(style.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if case let .advertisement(open, about) = presentation {
-                VStack(spacing: 0) {
-                    if card.destinationURL != nil {
-                        Button { open(card) } label: {
-                            Text(verbatim: actionTitle)
-                                .font(style.caption.weight(.semibold))
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .foregroundStyle(style.accent)
-                        .accessibilityLabel(Text(verbatim: card.title
-                            + ", " + actionDescription))
-                    }
-                    Button { about(card) } label: {
-                        Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44)
-                    }
-                    .foregroundStyle(style.secondaryInk)
-                    .accessibilityLabel(Text(verbatim: informationTitle))
+            if case let .advertisement(_, about) = presentation {
+                Button { about(card) } label: {
+                    Image(systemName: "info.circle")
+                        .font(style.caption)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .foregroundStyle(style.secondaryInk)
+                .accessibilityLabel(Text(verbatim: informationTitle))
+                .accessibilityIdentifier("promotion.information")
+                .padding(4)
             }
         }
-        .padding(style.inset)
         .background(style.surface, in: RoundedRectangle(cornerRadius: style.radius))
         .overlay {
-            RoundedRectangle(cornerRadius: style.radius).strokeBorder(style.rule, lineWidth: 1)
+            RoundedRectangle(cornerRadius: style.radius)
+                .strokeBorder(style.rule.opacity(0.7), lineWidth: 1)
                 .allowsHitTesting(false)
         }
+        .clipShape(RoundedRectangle(cornerRadius: style.radius))
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var creative: some View {
+        switch card.layout {
+        case .compact:
+            HStack(alignment: .center, spacing: 12) {
+                appIcon(size: 42)
+                VStack(alignment: .leading, spacing: 4) {
+                    identity
+                    Text(verbatim: card.description)
+                        .font(style.body).foregroundStyle(style.secondaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(style.inset)
+            .padding(.trailing, 30)
+            .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+            .contentShape(Rectangle())
+        case .editorial:
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 9) { appIcon(size: 28); identity }
+                    .padding(.trailing, 32)
+                HStack(alignment: .bottom, spacing: 16) {
+                    Text(verbatim: card.description)
+                        .font(style.title).foregroundStyle(style.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    destinationMark
+                }
+            }
+            .padding(style.inset)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        case .visual:
+            VStack(alignment: .leading, spacing: 0) {
+                if let artwork {
+                    artwork.resizable().scaledToFill()
+                        .frame(height: 156).frame(maxWidth: .infinity)
+                        .clipped().accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 9) { appIcon(size: 28); identity }
+                        .padding(.trailing, artwork == nil ? 32 : 0)
+                    HStack(alignment: .bottom, spacing: 16) {
+                        Text(verbatim: card.description)
+                            .font(style.body).foregroundStyle(style.secondaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        destinationMark
+                    }
+                }
+                .padding(style.inset)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+    }
+
+    private var identity: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: card.title).font(style.body.weight(.semibold)).foregroundStyle(style.ink)
+            Text(verbatim: adAttribution).font(style.caption).foregroundStyle(style.secondaryInk)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func appIcon(size: CGFloat) -> some View {
+        if let icon {
+            icon.resizable().scaledToFit().frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.23))
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var destinationMark: some View {
+        Image(systemName: "arrow.up.right")
+            .font(style.body.weight(.semibold)).foregroundStyle(style.accent)
+            .accessibilityHidden(true)
     }
 
     private var adAttribution: String {
@@ -111,14 +177,6 @@ public struct PromotionCardView: View {
         case (.advertisement, "ko"): "광고"
         case (.advertisement, "ja"): "広告"
         case (.advertisement, _): "Ad"
-        }
-    }
-
-    private var actionTitle: String {
-        switch language {
-        case "ko": "보기"
-        case "ja": "見る"
-        default: "View"
         }
     }
 
@@ -142,4 +200,9 @@ public struct PromotionCardView: View {
     }
 }
 
+private struct PromotionPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.65 : 1)
+    }
+}
 #endif

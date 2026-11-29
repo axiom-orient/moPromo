@@ -29,7 +29,7 @@ public struct PromotionFeedClient: Sendable {
     }
 
     public func fetch() async throws -> PromotionFeed {
-        let data = try await Self.read(endpoint.url, contentType: "application/json", maximumBytes: 32 * 1024)
+        let data = try await Self.read(endpoint.url, contentType: "application/json", maximumBytes: 128 * 1024)
         let catalog = try PromotionCatalog(data: data)
         let fetchedAt = Date()
         return PromotionFeed(catalog: catalog, fetchedAt: fetchedAt,
@@ -38,9 +38,17 @@ public struct PromotionFeedClient: Sendable {
 
     /// Reads immutable artwork bytes. A cached image never authorizes displaying an expired card.
     public func fetchImage(_ asset: PromotionAsset) async throws -> Data {
+        try await fetchAsset(asset, maximumBytes: 96 * 1024)
+    }
+
+    public func fetchArtwork(_ asset: PromotionAsset) async throws -> Data {
+        try await fetchAsset(asset, maximumBytes: 512 * 1024)
+    }
+
+    private func fetchAsset(_ asset: PromotionAsset, maximumBytes: Int) async throws -> Data {
         let url = try endpoint.imageURL(for: asset)
         let type = asset.path.hasSuffix(".png") ? "image/png" : "image/jpeg"
-        let data = try await Self.read(url, contentType: type, maximumBytes: 96 * 1024)
+        let data = try await Self.read(url, contentType: type, maximumBytes: maximumBytes)
         let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         guard digest == asset.sha256 else { throw PromotionRemoteError.checksumMismatch }
         return data

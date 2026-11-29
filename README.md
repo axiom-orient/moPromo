@@ -9,7 +9,7 @@ Swift 6 · iOS 17+ · macOS 14+ · no external package dependencies.
 ```swift
 .package(
     url: "https://github.com/axiom-orient/AppPromotion.git",
-    exact: "0.2.0"
+    exact: "0.3.0"
 )
 ```
 
@@ -91,6 +91,12 @@ Edit the v3 JSON to change titles, descriptions, HTTPS destinations, schedules, 
 - [Renewal changes and verification scope](docs/RENEWAL.md)
 
 Cloudflare Workers Static Assets can serve the JSON and optional images without a Worker script or database. Firebase Hosting can serve the same files. Neither requires a provider SDK in the app. These are source templates; no account, billing, domain, DNS or deployment is configured by adding this package.
+
+## Native layouts and schema 4
+
+The creative is one accessible button, including its whitespace. The information/report button is a separate sibling. Compact, editorial and visual compositions use the same app-provided fonts/colors. Visual artwork is optional; an image failure preserves the exact text campaign and reports the omitted image.
+
+Use a `/v4/campaigns.json` endpoint for up to 128 campaigns (128 KiB), optional Japanese copy, `layout` and `artwork`. Artwork is verified static PNG/JPEG, up to 512 KiB and 1600 pixels per side. Icons keep their original 96 KiB / 256-pixel limits. Existing v2/v3 catalogs and source APIs continue to work. Never replace a legacy endpoint with a v4 payload or exceed 12 campaigns there.
 
 ## Existing v2 integrations
 

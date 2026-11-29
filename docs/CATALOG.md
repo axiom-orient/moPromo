@@ -109,3 +109,9 @@ Malformed envelopes, unsupported versions, duplicate campaign IDs, oversized res
 For emergency stop, publish `enabled: false` and an empty campaign array. Existing feed leases expire within five minutes, further bounded by catalog expiry. Instant removal on suspended/offline devices is not guaranteed. Roll back only to a compatible, unexpired and still-approved catalog; revisions need not increase.
 
 Campaign IDs are public advertising keys, never user, installation, original-record, operation or receipt IDs. Catalog changes must not clear work, resubmit a generation/save or alter automatic sharing.
+
+## Version 4
+
+Version 4 uses the same explicit operator approval API as v3. It permits up to 128 campaigns / 128 KiB, optional `title.ja` / `description.ja`, `layout` (`compact`, `editorial`, `visual`) and optional `artwork`. Unknown/missing layout uses compact. Missing/invalid optional Japanese copy uses the required English copy. Legacy v2/v3 selection and limits remain unchanged, including English for Japanese locales. The publisher serves a distinct v4 endpoint and bounded compatible v3 snapshots on the old v1/v3 URLs.
+
+`artwork` uses the same SHA-256 reference shape, with `/v4/assets/<sha256>.png|jpg`. Images are static single-frame PNG/JPEG, at most 512 KiB and 1600px on each side. Icon limits remain 96 KiB / 256px; existing `/v2/assets/` paths remain immutable. The CMS selects a native layout; no downloaded UI code or client selection screen is involved. [Schema](../Schemas/catalog-v4.schema.json).

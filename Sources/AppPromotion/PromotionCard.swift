@@ -76,7 +76,9 @@ public struct PromotionAsset: Codable, Equatable, Sendable {
     public init(path: String, sha256: String) throws {
         guard sha256.utf8.count == 64,
               sha256.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
-              path == "/v2/assets/" + sha256 + ".png" || path == "/v2/assets/" + sha256 + ".jpg"
+              ["/v2/assets/", "/v4/assets/"].contains(where: {
+                  path == $0 + sha256 + ".png" || path == $0 + sha256 + ".jpg"
+              })
         else { throw ReferenceError.invalidReference }
         self.path = path; self.sha256 = sha256
     }
@@ -90,6 +92,11 @@ public struct PromotionAsset: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey { case path, sha256 }
 }
 
+/// A finite set of native compositions, never downloaded executable UI.
+public enum PromotionLayout: String, Codable, Sendable {
+    case compact, editorial, visual
+}
+
 /// Display values only. The card's identity and destination remain fixed during an interaction.
 public struct PromotionCard: Equatable, Sendable, Identifiable {
     public let id: String
@@ -101,6 +108,16 @@ public struct PromotionCard: Equatable, Sendable, Identifiable {
     /// Preserved for existing App Store-only consumers; web links are not mislabeled as store links.
     public var appStoreURL: URL? { destination.flatMap { $0.isAppStore ? $0.url : nil } }
     public let icon: PromotionAsset?
+
+    public let artwork: PromotionAsset?
+    public let layout: PromotionLayout
+
+    public init(id: String, target: PromotionAppID, title: String, description: String,
+                destination: PromotionDestination?, icon: PromotionAsset? = nil,
+                artwork: PromotionAsset? = nil, layout: PromotionLayout = .compact) {
+        self.id = id; self.target = target; self.title = title; self.description = description
+        self.destination = destination; self.icon = icon; self.artwork = artwork; self.layout = layout
+    }
 
     public static func read(_ data: Data, host: PromotionAppID, targets: [PromotionTarget],
                             language: String, now: Date) -> Self? {

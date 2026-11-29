@@ -28,3 +28,9 @@ Result: Core, Remote, UI and Examples compiled; the two new-risk tests passed. B
 These checks establish only the compiled package and deterministic selection risks. No app build/test, iOS runtime or visual capture, live catalog/image request, App Store availability check, Cloudflare/Firebase deployment, account/DNS/billing change or app data access was performed. Existing data, IDs, receipts and automatic sharing were outside the package changes.
 
 GitHub tag/release publication is a separate manual delivery step. Source publication does not establish live hosting or app submission readiness.
+
+## 0.3.0 renewal scope
+
+The entire creative opens its displayed destination in one action. Information/reporting is a sibling button and never opens the destination. Compact, editorial and visual native layouts share the host styling. Schema 4 adds optional hashed artwork (512 KiB, 1600px), Japanese copy and up to 128 campaigns/128 KiB. Versions 2/3 retain their original selection, size and 12-campaign limits. The publisher must continue separate compatible v1/v3 responses for 0.2.0 installations. No app records, ad identifiers, telemetry or persistent cache are added.
+
+Package compilation and five Swift tests passed on 2026-11-29, including the original trust/lease tests and the new v4 capacity, legacy compatibility, Japanese and asset-path tests. App builds, native interactions and CMS integration are recorded separately in the app-group acceptance record.

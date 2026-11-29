@@ -53,7 +53,7 @@ public struct PromotionPlacement<Content: View>: View {
             while !Task.isCancelled {
                 let feed = try await client.fetch()
                 try Task.checkCancellation()
-                guard feed.catalog.schemaVersion == 3 else { throw PromotionCatalog.ReadError.unsupportedSchema }
+                guard [3, 4].contains(feed.catalog.schemaVersion) else { throw PromotionCatalog.ReadError.unsupportedSchema }
                 loaded = Loaded(configuration: configuration, feed: feed)
                 let remaining = feed.expiresAt.timeIntervalSinceNow
                 guard remaining > 0 else { return }
@@ -93,6 +93,7 @@ public struct PromotionAdvertisement: View {
 
     @Environment(\.openURL) private var openURL
     @State private var artwork: Artwork?
+    @State private var creative: Artwork?
 
     public enum InteractionError: Error, Sendable { case destinationNotOpened }
 
@@ -106,8 +107,10 @@ public struct PromotionAdvertisement: View {
     public var body: some View {
         PromotionCardView(card: card, language: language, style: style,
                           presentation: .advertisement(open: open, about: about),
-                          icon: artwork.flatMap { $0.asset == card.icon ? $0.image : nil })
+                          icon: artwork.flatMap { $0.asset == card.icon ? $0.image : nil },
+                          artwork: creative.flatMap { $0.asset == card.artwork ? $0.image : nil })
             .task(id: card.icon) { await receiveArtwork() }
+            .task(id: card.artwork) { await receiveCreative() }
     }
 
     private func open(_ displayed: PromotionCard) {
@@ -127,6 +130,20 @@ public struct PromotionAdvertisement: View {
             artwork = Artwork(asset: asset, image: try PromotionArtwork.image(data: data))
         } catch {
             // The same campaign remains a valid text card; report the omitted optional artwork.
+            guard !Task.isCancelled else { return }
+            onFailure(error)
+        }
+    }
+
+    private func receiveCreative() async {
+        guard !Task.isCancelled else { return }
+        creative = nil
+        guard let asset = card.artwork else { return }
+        do {
+            let data = try await client.fetchArtwork(asset)
+            try Task.checkCancellation()
+            creative = Artwork(asset: asset, image: try PromotionArtwork.creative(data: data))
+        } catch {
             guard !Task.isCancelled else { return }
             onFailure(error)
         }

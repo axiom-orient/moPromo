@@ -27,7 +27,9 @@ public struct PromotionEndpoint: Equatable, Sendable {
         let digest = asset.sha256
         guard digest.utf8.count == 64,
               digest.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
-              asset.path == "/v2/assets/\(digest).png" || asset.path == "/v2/assets/\(digest).jpg",
+              ["/v2/assets/", "/v4/assets/"].contains(where: {
+                  asset.path == $0 + digest + ".png" || asset.path == $0 + digest + ".jpg"
+              }),
               var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             throw PromotionRemoteError.invalidAsset
         }

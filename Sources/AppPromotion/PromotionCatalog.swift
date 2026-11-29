@@ -13,15 +13,16 @@ public struct PromotionCatalog: Sendable {
     private let campaigns: [Campaign]
 
     public init(data: Data) throws {
-        guard data.count <= 32 * 1024 else { throw ReadError.sizeLimit }
+        guard data.count <= 128 * 1024 else { throw ReadError.sizeLimit }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let payload: Payload
         do { payload = try decoder.decode(Payload.self, from: data) }
         catch { throw ReadError.malformed }
-        guard [2, 3].contains(payload.schemaVersion) else { throw ReadError.unsupportedSchema }
+        guard [2, 3, 4].contains(payload.schemaVersion) else { throw ReadError.unsupportedSchema }
+        guard data.count <= (payload.schemaVersion == 4 ? 128 : 32) * 1024 else { throw ReadError.sizeLimit }
         guard Self.validRevision(payload.revision) else { throw ReadError.invalidRevision }
-        guard payload.campaigns.count <= 12 else { throw ReadError.campaignLimit }
+        guard payload.campaigns.count <= (payload.schemaVersion == 4 ? 128 : 12) else { throw ReadError.campaignLimit }
         guard Set(payload.campaigns.map(\.id)).count == payload.campaigns.count else {
             throw ReadError.duplicateCampaignID
         }
@@ -59,11 +60,14 @@ public struct PromotionCatalog: Sendable {
                   let raw = campaign.destination, let url = URL(string: raw),
                   let destination = try? PromotionDestination(url: url) else { return nil }
             return .init(card: PromotionCard(id: campaign.id, target: .init(rawValue: campaign.target),
-                title: title.text(language: language), description: campaign.description.text(language: language),
-                destination: destination, icon: campaign.icon),
+                title: title.text(language: language, extended: schemaVersion == 4),
+                description: campaign.description.text(language: language, extended: schemaVersion == 4),
+                destination: destination, icon: campaign.icon,
+                artwork: schemaVersion == 4 ? campaign.artwork : nil,
+                layout: schemaVersion == 4 ? campaign.layout : .compact),
                 startsAt: campaign.startsAt, endsAt: campaign.endsAt)
         }
-        return makeRotation(host: host, permitted: schemaVersion == 3, entries: entries,
+        return makeRotation(host: host, permitted: schemaVersion == 3 || schemaVersion == 4, entries: entries,
                             notAfter: notAfter, notBefore: notBefore)
     }
 
@@ -98,9 +102,19 @@ public struct PromotionCatalog: Sendable {
 
     private struct Campaign: Decodable, Sendable {
         struct Copy: Decodable, Sendable {
-            let ko: String; let en: String
-            func text(language: String) -> String {
-                Locale(identifier: language).language.languageCode?.identifier == "ko" ? ko : en
+            let ko: String; let en: String; let ja: String?
+            private enum CodingKeys: String, CodingKey { case ko, en, ja }
+            init(from decoder: any Decoder) throws {
+                let values = try decoder.container(keyedBy: CodingKeys.self)
+                ko = try values.decode(String.self, forKey: .ko)
+                en = try values.decode(String.self, forKey: .en)
+                ja = try? values.decodeIfPresent(String.self, forKey: .ja)
+            }
+            func text(language: String, extended: Bool = false) -> String {
+                let code = Locale(identifier: language).language.languageCode?.identifier
+                if code == "ko" { return ko }
+                if extended, code == "ja", let ja, PromotionCatalog.validCopy(ja) { return ja }
+                return en
             }
         }
         let id: String
@@ -112,9 +126,11 @@ public struct PromotionCatalog: Sendable {
         let icon: PromotionAsset?
         let title: Copy?
         let destination: String?
+        let artwork: PromotionAsset?
+        let layout: PromotionLayout
 
         private enum CodingKeys: String, CodingKey {
-            case id, host, target, startsAt, endsAt, description, icon, title, destination
+            case id, host, target, startsAt, endsAt, description, icon, title, destination, artwork, layout
         }
 
         init(from decoder: any Decoder) throws {
@@ -129,6 +145,8 @@ public struct PromotionCatalog: Sendable {
             icon = try? values.decodeIfPresent(PromotionAsset.self, forKey: .icon)
             title = try? values.decodeIfPresent(Copy.self, forKey: .title)
             destination = try? values.decodeIfPresent(String.self, forKey: .destination)
+            artwork = try? values.decodeIfPresent(PromotionAsset.self, forKey: .artwork)
+            layout = (try? values.decode(PromotionLayout.self, forKey: .layout)) ?? .compact
         }
     }
 }
