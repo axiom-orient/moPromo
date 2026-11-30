@@ -25,18 +25,12 @@ private struct PromotionImageKey: Hashable {
 /// Placement-owned verified bytes, never a source of campaign eligibility.
 /// No disk cache, failed-result cache, retry, or decoded-image retention.
 @MainActor final class PromotionImageCache {
-    private struct Loading {
-        let id: UUID
-        let task: Task<Data, Error>
-    }
-
     private let maximumBytes = 4 * 1024 * 1024
     private let maximumEntries = 16
     private var generation = UUID()
     private var entries: [PromotionImageKey: Data] = [:]
     private var recency: [PromotionImageKey] = []
     private var byteCount = 0
-    private var loading: [PromotionImageKey: Loading] = [:]
 
     func image(_ asset: PromotionAsset, kind: PromotionImageKind,
                client: PromotionFeedClient) async throws -> Image {
@@ -48,45 +42,25 @@ private struct PromotionImageKey: Hashable {
             return try kind.decode(data)
         }
         let admittedGeneration = generation
-        let request: Loading
-        if let existing = loading[key] {
-            request = existing
-        } else {
-            request = Loading(id: UUID(), task: Task {
-                switch kind {
-                case .icon: return try await client.fetchImage(asset)
-                case .artwork: return try await client.fetchArtwork(asset)
-                }
-            })
-            loading[key] = request
+        let data: Data
+        // The SwiftUI view task continues to own cancellation of this request.
+        // Completed bytes are reused; no detached download outlives its caller.
+        switch kind {
+        case .icon: data = try await client.fetchImage(asset)
+        case .artwork: data = try await client.fetchArtwork(asset)
         }
-        do {
-            let data = try await request.task.value
-            try Task.checkCancellation()
-            guard generation == admittedGeneration else { throw CancellationError() }
-            // Network MIME/hash and role-specific image validation must all pass.
-            let image = try kind.decode(data)
-            insert(data, for: key)
-            finish(key, request: request.id)
-            return image
-        } catch {
-            finish(key, request: request.id)
-            guard generation == admittedGeneration else { throw CancellationError() }
-            throw error
-        }
+        try Task.checkCancellation()
+        guard generation == admittedGeneration else { throw CancellationError() }
+        let image = try kind.decode(data)
+        insert(data, for: key)
+        return image
     }
 
     func removeAll() {
         generation = UUID()
-        for request in loading.values { request.task.cancel() }
-        loading.removeAll()
         entries.removeAll()
         recency.removeAll()
         byteCount = 0
-    }
-
-    private func finish(_ key: PromotionImageKey, request: UUID) {
-        if loading[key]?.id == request { loading.removeValue(forKey: key) }
     }
 
     private func touch(_ key: PromotionImageKey) {

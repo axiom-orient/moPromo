@@ -9,7 +9,7 @@ Swift 6 · iOS 17+ · macOS 14+ · no external package dependencies.
 ```swift
 .package(
     url: "https://github.com/axiom-orient/AppPromotion.git",
-    exact: "0.3.2"
+    exact: "0.3.3"
 )
 ```
 
@@ -78,7 +78,7 @@ No loading placeholder, empty ad row, retry button or additional ad screen is cr
 
 Use `isEnabled: false` while the host screen is covered, editing, generating or saving. Inactive scenes do not display or fetch ads. A successful live feed is renewed when its lease expires; a failed fetch is reported and is not automatically retried. Re-enabling the placement, changing its configuration or re-entering an active scene starts a new request. Expired catalogs remain hidden until another such request. No disk cache or background refresh is added.
 
-The placement reuses successfully verified image bytes while its active display context remains alive. The memory-only LRU holds at most 4 MiB / 16 entries, keyed by catalog endpoint, asset path, digest and image role. Concurrent requests for the same key share one download. MIME/hash/image validation must succeed before bytes are retained; failures are not cached or retried. Disabling, changing context, leaving the screen or failing the feed clears this cache and cancels its in-flight work. Cached bytes never authorize an expired advertisement.
+The placement reuses successfully verified image bytes while its active display context remains alive. The memory-only LRU holds at most 4 MiB / 16 entries, keyed by catalog endpoint, asset path, digest and image role. MIME/hash/image validation must succeed before bytes are retained; failures are not cached or retried. Downloads remain owned by their existing SwiftUI view tasks, preserving cancellation. Disabling, changing context, leaving the screen or failing the feed clears this cache. Cached bytes never authorize an expired advertisement.
 
 The default `.standard` style uses system colors and fonts. Pass your `PromotionCardView.Style` to keep the card consistent with your design system. Korean language identifiers such as `ko-KR` and `ko_KR` select Korean copy; other catalog languages use English. Card controls also support Japanese.
 
