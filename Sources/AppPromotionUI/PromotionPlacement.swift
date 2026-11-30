@@ -11,6 +11,7 @@ public struct PromotionPlacement<Content: View>: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
     @State private var loaded: Loaded?
+    @State private var imageCache = PromotionImageCache()
 
     private let configuration: PromotionConfiguration
     private let isEnabled: Bool
@@ -31,11 +32,12 @@ public struct PromotionPlacement<Content: View>: View {
     public var body: some View {
         PromotionTimeline(optionalRotation: currentRotation) { card in
             content(card.map { card in
-                PromotionAdvertisement(card: card, client: client, language: locale.identifier,
+                PromotionAdvertisement(card: card, client: client, imageCache: imageCache, language: locale.identifier,
                                        style: style, about: about, onFailure: onFailure)
             })
         }
         .task(id: Request(configuration: configuration, active: active)) { await receive() }
+        .onDisappear { imageCache.removeAll() }
     }
 
     private var active: Bool { isEnabled && scenePhase == .active }
@@ -48,6 +50,7 @@ public struct PromotionPlacement<Content: View>: View {
     private func receive() async {
         guard !Task.isCancelled else { return }
         loaded = nil
+        imageCache.removeAll()
         guard active else { return }
         do {
             while !Task.isCancelled {
@@ -66,6 +69,7 @@ public struct PromotionPlacement<Content: View>: View {
         } catch {
             guard !Task.isCancelled else { return }
             loaded = nil
+            imageCache.removeAll()
             onFailure(error)
         }
     }
@@ -86,6 +90,7 @@ public struct PromotionPlacement<Content: View>: View {
 public struct PromotionAdvertisement: View {
     public let card: PromotionCard
     fileprivate let client: PromotionFeedClient
+    fileprivate let imageCache: PromotionImageCache
     fileprivate let language: String
     fileprivate let style: PromotionCardView.Style
     fileprivate let about: (PromotionCard) -> Void
@@ -97,10 +102,11 @@ public struct PromotionAdvertisement: View {
 
     public enum InteractionError: Error, Sendable { case destinationNotOpened }
 
-    fileprivate init(card: PromotionCard, client: PromotionFeedClient, language: String,
+    fileprivate init(card: PromotionCard, client: PromotionFeedClient, imageCache: PromotionImageCache, language: String,
                      style: PromotionCardView.Style, about: @escaping (PromotionCard) -> Void,
                      onFailure: @escaping (any Error) -> Void) {
-        self.card = card; self.client = client; self.language = language; self.style = style
+        self.card = card; self.client = client; self.imageCache = imageCache
+        self.language = language; self.style = style
         self.about = about; self.onFailure = onFailure
     }
 
@@ -125,12 +131,12 @@ public struct PromotionAdvertisement: View {
         artwork = nil
         guard let asset = card.icon else { return }
         do {
-            let data = try await client.fetchImage(asset)
+            let image = try await imageCache.image(asset, kind: .icon, client: client)
             try Task.checkCancellation()
-            artwork = Artwork(asset: asset, image: try PromotionArtwork.image(data: data))
+            artwork = Artwork(asset: asset, image: image)
         } catch {
             // The same campaign remains a valid text card; report the omitted optional artwork.
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, !(error is CancellationError) else { return }
             onFailure(error)
         }
     }
@@ -140,11 +146,11 @@ public struct PromotionAdvertisement: View {
         creative = nil
         guard let asset = card.artwork else { return }
         do {
-            let data = try await client.fetchArtwork(asset)
+            let image = try await imageCache.image(asset, kind: .artwork, client: client)
             try Task.checkCancellation()
-            creative = Artwork(asset: asset, image: try PromotionArtwork.creative(data: data))
+            creative = Artwork(asset: asset, image: image)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, !(error is CancellationError) else { return }
             onFailure(error)
         }
     }
