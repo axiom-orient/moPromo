@@ -9,7 +9,7 @@ Swift 6 · iOS 17+ · macOS 14+ · no external package dependencies.
 ```swift
 .package(
     url: "https://github.com/axiom-orient/AppPromotion.git",
-    exact: "0.3.3"
+    exact: "0.3.4"
 )
 ```
 
@@ -72,7 +72,7 @@ struct HomeScreen: View {
 
 The callbacks connect to the app's existing ad information/reporting flow and internal diagnostics. Provide useful ad information and a working report action before enabling production ads. The information flow must explain that selection uses the host app, catalog order and schedule, without personal targeting.
 
-`PromotionPlacement` owns transient ad retrieval, the five-minute feed lease and optional icon loading. It shows only one eligible card, excludes the host app, rotates distinct targets once per UTC minute and opens the exact displayed HTTPS destination with the system `openURL` action. A failed open is reported through `onFailure`.
+`PromotionPlacement` owns transient ad retrieval, the feed lease and optional icon loading. The compatible default `.device` mode uses an intended five-minute lease; opt-in `.server` mode uses the origin's bounded monotonic lease (60seconds on the canonical service). It shows only one eligible card, excludes the host app, rotates distinct targets once per UTC minute and opens the exact displayed HTTPS destination with the system `openURL` action. A failed open is reported through `onFailure`.
 
 No loading placeholder, empty ad row, retry button or additional ad screen is created. The wrapper remains the same when a card appears or disappears. Wrap the whole `List` or `ScrollView`; putting the placement inside a permanent row can preserve the row's height even when no ad exists.
 
@@ -82,7 +82,21 @@ The placement reuses successfully verified image bytes while its active display 
 
 The default `.standard` style uses system colors and fonts. Pass your `PromotionCardView.Style` to keep the card consistent with your design system. Korean language identifiers such as `ko-KR` and `ko_KR` select Korean copy; other catalog languages use English. Card controls also support Japanese.
 
+The existing `isEnabled` input also accepts the host's app-wide advertising policy:
+`isEnabled: appAllowsAdvertising && placementIsEligible`. A false input suppresses
+retrieval and the optional row; a true input never overrides a disabled catalog or
+an expired campaign. Keep build settings, activated remote flags and any verified
+ad-free entitlement in their existing app owner. No second SDK switch, Firebase
+dependency, account store or user-facing settings screen is needed for this gate.
+See [one advertising authority](docs/TIME_AUTHORITY.md#one-advertising-authority).
+
 ## Change ads on the server
+
+Version0.3.4 adds the opt-in server-time policy described in [TIME_AUTHORITY](docs/TIME_AUTHORITY.md).
+Use `clockPolicy: .server` only after the selected origin supports the request-bound
+time headers. The existing `.device` default remains source-compatible and does
+not acquire this protection automatically. Ordinary static hosting continues to
+use `.device`; it must not be presented as a server-time origin.
 
 Edit the v3 JSON to change titles, descriptions, HTTPS destinations, schedules, order or the global `enabled` switch. This does not require a client release while the schema remains compatible. Review every new destination and creative before publishing it.
 

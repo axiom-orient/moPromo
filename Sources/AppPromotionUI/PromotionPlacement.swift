@@ -30,10 +30,13 @@ public struct PromotionPlacement<Content: View>: View {
     }
 
     public var body: some View {
-        PromotionTimeline(optionalRotation: currentRotation) { card in
+        let usesServerTime = configuration.clockPolicy == .server
+        let serverCard = usesServerTime ? currentServerCard : nil
+        PromotionTimeline(optionalRotation: usesServerTime ? nil : currentRotation) { deviceCard in
+            let card = usesServerTime ? serverCard : deviceCard
             content(card.map { card in
                 PromotionAdvertisement(card: card, client: client, imageCache: imageCache, language: locale.identifier,
-                                       style: style, about: about, onFailure: onFailure)
+                                       style: style, about: about, onFailure: onFailure, permitsOpening: permitsOpening)
             })
         }
         .task(id: Request(configuration: configuration, active: active)) { await receive() }
@@ -41,7 +44,20 @@ public struct PromotionPlacement<Content: View>: View {
     }
 
     private var active: Bool { isEnabled && scenePhase == .active }
-    private var client: PromotionFeedClient { PromotionFeedClient(endpoint: configuration.endpoint) }
+    private var client: PromotionFeedClient {
+        PromotionFeedClient(endpoint: configuration.endpoint, clockPolicy: configuration.clockPolicy)
+    }
+    private var currentServerCard: PromotionCard? {
+        guard active, let loaded, loaded.configuration == configuration,
+              let card = loaded.feed.serverCard(host: configuration.host, language: locale.identifier, at: loaded.sampledAt),
+              loaded.feed.permitsServerCard(card, host: configuration.host, language: locale.identifier) else { return nil }
+        return card
+    }
+    private func permitsOpening(_ displayed: PromotionCard) -> Bool {
+        guard configuration.clockPolicy == .server else { return true }
+        guard active, let loaded, loaded.configuration == configuration else { return false }
+        return loaded.feed.permitsServerCard(displayed, host: configuration.host, language: locale.identifier)
+    }
     private var currentRotation: PromotionRotation? {
         guard active, let loaded, loaded.configuration == configuration else { return nil }
         return loaded.feed.rotation(host: configuration.host, language: locale.identifier)
@@ -57,7 +73,17 @@ public struct PromotionPlacement<Content: View>: View {
                 let feed = try await client.fetch()
                 try Task.checkCancellation()
                 guard [3, 4].contains(feed.catalog.schemaVersion) else { throw PromotionCatalog.ReadError.unsupportedSchema }
-                loaded = Loaded(configuration: configuration, feed: feed)
+                if configuration.clockPolicy == .server {
+                    while let delay = feed.serverUpdateDelay(host: configuration.host, language: locale.identifier) {
+                        loaded = Loaded(configuration: configuration, feed: feed, sampledAt: ContinuousClock.now)
+                        try await ContinuousClock().sleep(for: .seconds(delay), tolerance: .zero)
+                        try Task.checkCancellation()
+                    }
+                    loaded = nil
+                    guard !feed.serverCatalogHasExpired() else { return }
+                    continue
+                }
+                loaded = Loaded(configuration: configuration, feed: feed, sampledAt: ContinuousClock.now)
                 let remaining = feed.expiresAt.timeIntervalSinceNow
                 guard remaining > 0 else { return }
                 // Renew only a successful live lease, never a failed request or expired catalog.
@@ -77,6 +103,7 @@ public struct PromotionPlacement<Content: View>: View {
     private struct Loaded {
         let configuration: PromotionConfiguration
         let feed: PromotionFeed
+        let sampledAt: ContinuousClock.Instant
     }
     private struct Request: Equatable {
         let configuration: PromotionConfiguration
@@ -95,6 +122,7 @@ public struct PromotionAdvertisement: View {
     fileprivate let style: PromotionCardView.Style
     fileprivate let about: (PromotionCard) -> Void
     fileprivate let onFailure: (any Error) -> Void
+    fileprivate let permitsOpening: @MainActor (PromotionCard) -> Bool
 
     @Environment(\.openURL) private var openURL
     @State private var artwork: Artwork?
@@ -104,10 +132,12 @@ public struct PromotionAdvertisement: View {
 
     fileprivate init(card: PromotionCard, client: PromotionFeedClient, imageCache: PromotionImageCache, language: String,
                      style: PromotionCardView.Style, about: @escaping (PromotionCard) -> Void,
-                     onFailure: @escaping (any Error) -> Void) {
+                     onFailure: @escaping (any Error) -> Void,
+                     permitsOpening: @escaping @MainActor (PromotionCard) -> Bool) {
         self.card = card; self.client = client; self.imageCache = imageCache
         self.language = language; self.style = style
         self.about = about; self.onFailure = onFailure
+        self.permitsOpening = permitsOpening
     }
 
     public var body: some View {
@@ -120,6 +150,7 @@ public struct PromotionAdvertisement: View {
     }
 
     private func open(_ displayed: PromotionCard) {
+        guard permitsOpening(displayed) else { onFailure(PromotionTimeError.expiredFeed); return }
         guard let destination = displayed.destinationURL else { return }
         openURL(destination) { accepted in
             if !accepted { onFailure(InteractionError.destinationNotOpened) }

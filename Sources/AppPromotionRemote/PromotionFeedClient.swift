@@ -8,6 +8,48 @@ public struct PromotionFeed: Sendable {
     public let catalog: PromotionCatalog
     public let fetchedAt: Date
     public let expiresAt: Date
+    private let serverTime: PromotionServerTime?
+
+    init(catalog: PromotionCatalog, fetchedAt: Date, expiresAt: Date, serverTime: PromotionServerTime? = nil) {
+        self.catalog = catalog; self.fetchedAt = fetchedAt; self.expiresAt = expiresAt; self.serverTime = serverTime
+    }
+
+    init(catalog: PromotionCatalog, serverTime: PromotionServerTime) {
+        self.init(catalog: catalog, fetchedAt: serverTime.servedAt,
+                  expiresAt: min(catalog.validUntil, serverTime.servedAt.addingTimeInterval(Double(serverTime.leaseSeconds))),
+                  serverTime: serverTime)
+    }
+
+    public func serverCard(host: PromotionAppID, language: String,
+                           at instant: ContinuousClock.Instant = ContinuousClock.now) -> PromotionCard? {
+        guard let interval = serverWindow(at: instant) else { return nil }
+        return catalog.rotation(host: host, language: language, notAfter: expiresAt).card(validThroughout: interval)
+    }
+
+    public func permitsServerCard(_ card: PromotionCard, host: PromotionAppID, language: String,
+                                  at instant: ContinuousClock.Instant = ContinuousClock.now) -> Bool {
+        guard let interval = serverWindow(at: instant) else { return false }
+        return catalog.rotation(host: host, language: language, notAfter: expiresAt).permits(card, throughout: interval)
+    }
+
+    public func serverUpdateDelay(host: PromotionAppID, language: String,
+                                  at instant: ContinuousClock.Instant = ContinuousClock.now) -> TimeInterval? {
+        guard let interval = serverWindow(at: instant), let serverTime else { return nil }
+        let remaining = min(serverTime.remaining(at: instant), expiresAt.timeIntervalSince(interval.upperBound))
+        let next = catalog.rotation(host: host, language: language, notAfter: expiresAt).nextUpdate(after: interval)
+        return min(remaining, max(0.001, next?.timeIntervalSince(interval.lowerBound) ?? remaining))
+    }
+
+    public func serverCatalogHasExpired(at instant: ContinuousClock.Instant = ContinuousClock.now) -> Bool {
+        guard let interval = serverTime?.window(at: instant) else { return true }
+        return interval.upperBound >= catalog.validUntil
+    }
+
+    fileprivate func serverWindow(at instant: ContinuousClock.Instant) -> ClosedRange<Date>? {
+        guard let serverTime, serverTime.remaining(at: instant) > 0,
+              let interval = serverTime.window(at: instant), interval.upperBound < expiresAt else { return nil }
+        return interval
+    }
 
     public func rotation(host: PromotionAppID, targets: [PromotionTarget], language: String) -> PromotionRotation {
         catalog.rotation(host: host, targets: targets, language: language,
@@ -23,14 +65,25 @@ public struct PromotionFeed: Sendable {
 /// The client sends no host-app ID, locale, account identity or telemetry and does not retry.
 public struct PromotionFeedClient: Sendable {
     public let endpoint: PromotionEndpoint
+    public let clockPolicy: PromotionClockPolicy
 
-    public init(endpoint: PromotionEndpoint) {
+    public init(endpoint: PromotionEndpoint, clockPolicy: PromotionClockPolicy = .device) {
         self.endpoint = endpoint
+        self.clockPolicy = clockPolicy
     }
 
     public func fetch() async throws -> PromotionFeed {
-        let data = try await Self.read(endpoint.url, contentType: "application/json", maximumBytes: 128 * 1024)
-        let catalog = try PromotionCatalog(data: data)
+        let nonce = clockPolicy == .server ? UUID().uuidString.lowercased() : nil
+        let response = try await Self.read(endpoint.url, contentType: "application/json", maximumBytes: 128 * 1024, nonce: nonce)
+        let catalog = try PromotionCatalog(data: response.data)
+        if let nonce {
+            guard [3, 4].contains(catalog.schemaVersion) else { throw PromotionCatalog.ReadError.unsupportedSchema }
+            let timing = try PromotionServerTime(response: response.http, nonce: nonce,
+                startedAt: response.startedAt, receivedAt: response.receivedAt)
+            let feed = PromotionFeed(catalog: catalog, serverTime: timing)
+            guard feed.serverWindow(at: response.receivedAt) != nil else { throw PromotionTimeError.expiredFeed }
+            return feed
+        }
         let fetchedAt = Date()
         return PromotionFeed(catalog: catalog, fetchedAt: fetchedAt,
                              expiresAt: min(catalog.validUntil, fetchedAt.addingTimeInterval(300)))
@@ -48,13 +101,20 @@ public struct PromotionFeedClient: Sendable {
     private func fetchAsset(_ asset: PromotionAsset, maximumBytes: Int) async throws -> Data {
         let url = try endpoint.imageURL(for: asset)
         let type = asset.path.hasSuffix(".png") ? "image/png" : "image/jpeg"
-        let data = try await Self.read(url, contentType: type, maximumBytes: maximumBytes)
+        let data = try await Self.read(url, contentType: type, maximumBytes: maximumBytes).data
         let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         guard digest == asset.sha256 else { throw PromotionRemoteError.checksumMismatch }
         return data
     }
 
-    private static func read(_ url: URL, contentType: String, maximumBytes: Int) async throws -> Data {
+    private struct ReadResult {
+        let data: Data
+        let http: HTTPURLResponse
+        let startedAt: ContinuousClock.Instant
+        let receivedAt: ContinuousClock.Instant
+    }
+
+    private static func read(_ url: URL, contentType: String, maximumBytes: Int, nonce: String? = nil) async throws -> ReadResult {
         try Task.checkCancellation()
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
@@ -73,6 +133,8 @@ public struct PromotionFeedClient: Sendable {
         request.setValue("*", forHTTPHeaderField: "Accept-Language")
         request.setValue("AppPromotion/0.1", forHTTPHeaderField: "User-Agent")
         request.setValue("no-cache, no-store", forHTTPHeaderField: "Cache-Control")
+        if let nonce { request.setValue(nonce, forHTTPHeaderField: "X-AppPromotion-Request") }
+        let startedAt = ContinuousClock.now
         let (bytes, response) = try await session.bytes(for: request, delegate: RejectRedirects())
         guard let http = response as? HTTPURLResponse else { throw PromotionRemoteError.invalidResponse }
         if (300...399).contains(http.statusCode) { throw PromotionRemoteError.redirectRejected }
@@ -90,7 +152,7 @@ public struct PromotionFeedClient: Sendable {
             data.append(byte)
         }
         try Task.checkCancellation()
-        return data
+        return ReadResult(data: data, http: http, startedAt: startedAt, receivedAt: ContinuousClock.now)
     }
 
     private final class RejectRedirects: NSObject, URLSessionTaskDelegate, Sendable {

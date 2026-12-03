@@ -108,9 +108,18 @@ Every card keeps its campaign ID, target and destination during interaction. Ope
 
 Malformed envelopes, unsupported versions, duplicate campaign IDs, oversized responses, invalid endpoints and transport failures are errors. Invalid per-campaign copy, schedules or v3 destination metadata make that campaign ineligible. A valid catalog can legitimately have no eligible card. A schema check alone is neither runtime validation nor advertising-policy approval.
 
-For emergency stop, publish `enabled: false` and an empty campaign array. Existing feed leases expire within five minutes, further bounded by catalog expiry. Instant removal on suspended/offline devices is not guaranteed. Roll back only to a compatible, unexpired and still-approved catalog; revisions need not increase.
+For emergency stop, publish `enabled: false` and an empty campaign array. The legacy feed lease targets five minutes, further bounded by catalog expiry, but relies on a normally progressing device calendar clock. Clock changes undermine that bound. Instant removal on suspended/offline devices is not guaranteed. Roll back only to a compatible, unexpired and still-approved catalog; revisions need not increase.
 
 Campaign IDs are public advertising keys, never user, installation, original-record, operation or receipt IDs. Catalog changes must not clear work, resubmit a generation/save or alter automatic sharing.
+
+## Opt-in server-time policy (0.3.4)
+
+The opt-in `.server` clock policy requires a fresh nonce-bound time response and
+uses monotonic elapsed time, conservative interval selection and opening-time
+validation. The canonical service's lease is60seconds; old/default clients keep
+their five-minute device-clock behavior. JSON schema and publication bytes remain
+compatible. See [time authority and rollout](TIME_AUTHORITY.md) for headers,
+assumptions, tests and the separate deployment/SDK/consumer adoption boundaries.
 
 ## Version 4
 

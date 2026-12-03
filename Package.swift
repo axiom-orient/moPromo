@@ -15,7 +15,7 @@ let package = Package(
         .target(name: "AppPromotionRemote", dependencies: ["AppPromotion"]),
         .target(name: "AppPromotionUI", dependencies: ["AppPromotion", "AppPromotionRemote"]),
         .target(name: "AppPromotionExamples", dependencies: ["AppPromotion"], resources: [.process("Resources")]),
-        .testTarget(name: "AppPromotionTests", dependencies: ["AppPromotion"])
+        .testTarget(name: "AppPromotionTests", dependencies: ["AppPromotion", "AppPromotionRemote"])
     ],
     swiftLanguageModes: [.v6]
 )

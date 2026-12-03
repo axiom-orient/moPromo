@@ -163,13 +163,30 @@ public struct PromotionRotation: Sendable {
     fileprivate let entries: [Entry]
 
     public func card(at date: Date) -> PromotionCard? {
-        guard date.timeIntervalSince1970.isFinite, enabled, date < validUntil,
-              validFrom.map({ date >= $0 }) ?? true else { return nil }
-        let active = entries.filter { $0.startsAt <= date && date < $0.endsAt }
-        guard !active.isEmpty, Set(active.map(\.card.target)).count == active.count else { return nil }
-        let index = Int(floor(date.timeIntervalSince1970 / 60)
+        guard date.timeIntervalSince1970.isFinite else { return nil }
+        return card(validThroughout: date...date)
+    }
+
+    /// A remote clock is an interval, not a claim of zero network uncertainty.
+    public func card(validThroughout interval: ClosedRange<Date>) -> PromotionCard? {
+        guard let active = eligibleEntries(during: interval), !active.isEmpty else { return nil }
+        let index = Int(floor(interval.lowerBound.timeIntervalSince1970 / 60)
             .truncatingRemainder(dividingBy: Double(active.count)))
         return active[index < 0 ? index + active.count : index].card
+    }
+
+    /// Rotation may change during a press; eligibility must still hold for that exact creative.
+    public func permits(_ card: PromotionCard, throughout interval: ClosedRange<Date>) -> Bool {
+        eligibleEntries(during: interval)?.contains(where: { $0.card == card }) == true
+    }
+
+    private func eligibleEntries(during interval: ClosedRange<Date>) -> [Entry]? {
+        guard interval.lowerBound.timeIntervalSince1970.isFinite, interval.upperBound.timeIntervalSince1970.isFinite,
+              enabled, interval.upperBound < validUntil,
+              validFrom.map({ interval.lowerBound >= $0 }) ?? true else { return nil }
+        let possible = entries.filter { $0.startsAt <= interval.upperBound && interval.lowerBound < $0.endsAt }
+        guard Set(possible.map(\.card.target)).count == possible.count else { return nil }
+        return possible.filter { $0.startsAt <= interval.lowerBound && interval.upperBound < $0.endsAt }
     }
 
     public func nextUpdate(after date: Date) -> Date? {
@@ -185,6 +202,23 @@ public struct PromotionRotation: Sendable {
         if active.count > 1, Set(active.map(\.card.target)).count == active.count {
             let minute = Date(timeIntervalSince1970: (floor(seconds / 60) + 1) * 60)
             if minute > date { next = min(next, minute) }
+        }
+        return next > date ? next : nil
+    }
+
+    public func nextUpdate(after interval: ClosedRange<Date>) -> Date? {
+        let date = interval.lowerBound, uncertainty = interval.upperBound.timeIntervalSince(date)
+        guard date.timeIntervalSince1970.isFinite, interval.upperBound.timeIntervalSince1970.isFinite,
+              enabled, interval.upperBound < validUntil, !entries.isEmpty else { return nil }
+        if let validFrom, date < validFrom { return validFrom < validUntil.addingTimeInterval(-uncertainty) ? validFrom : nil }
+        var next = validUntil.addingTimeInterval(-uncertainty)
+        for entry in entries {
+            if entry.startsAt > date { next = min(next, entry.startsAt) }
+            let safeEnd = entry.endsAt.addingTimeInterval(-uncertainty)
+            if safeEnd > date { next = min(next, safeEnd) }
+        }
+        if let active = eligibleEntries(during: interval), active.count > 1 {
+            next = min(next, Date(timeIntervalSince1970: (floor(date.timeIntervalSince1970 / 60) + 1) * 60))
         }
         return next > date ? next : nil
     }
