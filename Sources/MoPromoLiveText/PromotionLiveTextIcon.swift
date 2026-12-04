@@ -13,6 +13,7 @@ import UIKit
 struct PromotionLiveTextIcon: View {
     let context: PromotionIconRenderer.Context
     let preset: PromotionMotionPreset
+    let isEnabled: Bool
     let onEvent: (PromotionCard, PromotionMotionEvent) -> Void
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -55,7 +56,7 @@ struct PromotionLiveTextIcon: View {
               size: context.size, preset: preset, dark: colorScheme == .dark, ink: context.ink)
     }
     private var allowed: Bool {
-        visible && scenePhase == .active && !reduceMotion && !lowPower && !context.isPressed
+        isEnabled && visible && scenePhase == .active && !reduceMotion && !lowPower && !context.isPressed
     }
     private var dustProgress: CGFloat { CGFloat(min(1, max(0, (progress - 0.34) / 0.34))) }
 
@@ -137,12 +138,16 @@ struct PromotionLiveTextIcon: View {
     }
 
     private func prepare(key: VisualIdentity) throws -> Preparation {
+        let face = PromotionAccentFace()
         let glyph = preset == .speech ? "!" : "?"
         let atom = try InlineTextAtom(id: "promotion-motion-accent", text: glyph,
-            style: InlineTextStyle(font: FontDescriptor(postScriptName: "Helvetica", pointSize: context.size * 0.64)))
+            style: InlineTextStyle(font: FontDescriptor(postScriptName: "Helvetica", pointSize: context.size * 0.64),
+                                   revealMode: .handwriting(faceID: face.id)))
         let scene = try InlineLiveTextScene(
             document: InlineDocument(atoms: [.text(atom)]), assets: InlineEmptyAssetGeometryProvider(),
-            configuration: InlineLiveTextLayoutConfiguration(width: context.size), foregroundColor: context.ink)
+            configuration: InlineLiveTextLayoutConfiguration(width: context.size),
+            preparation: InlinePreparation(writingFaceStore: InlineWritingFaceStore(faces: [face])),
+            foregroundColor: context.ink)
         return try Preparation(identity: key, scene: scene,
             viewport: InlineRenderViewport(x: -context.size * 0.25, y: -context.size * 0.08,
                                            width: context.size, height: context.size),
@@ -153,7 +158,7 @@ struct PromotionLiveTextIcon: View {
     private func play(key: VisualIdentity) async {
         guard allowed else {
             progress = 1
-            if reduceMotion || lowPower { onEvent(context.card, .skipped) }
+            if !isEnabled || reduceMotion || lowPower { onEvent(context.card, .skipped) }
             return
         }
         guard played != key else { progress = 1; return }

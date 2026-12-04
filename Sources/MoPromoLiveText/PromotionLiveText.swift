@@ -16,13 +16,14 @@ public enum PromotionMotionEvent: String, Sendable {
 public enum PromotionLiveText {
     /// Uses the consumer's approved scene choice; no app IDs or ad copy live in the SDK.
     public static func iconRenderer(
+        isEnabled: Bool = true,
         preset: @escaping (PromotionCard) -> PromotionMotionPreset?,
         onEvent: @escaping (PromotionCard, PromotionMotionEvent) -> Void = { _, _ in }
     ) -> PromotionIconRenderer {
         PromotionIconRenderer { context in
             #if os(iOS)
             if let choice = preset(context.card) {
-                PromotionLiveTextIcon(context: context, preset: choice, onEvent: onEvent)
+                PromotionLiveTextIcon(context: context, preset: choice, isEnabled: isEnabled, onEvent: onEvent)
             } else {
                 context.image.resizable().scaledToFit()
             }
