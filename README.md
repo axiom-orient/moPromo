@@ -1,6 +1,6 @@
 # MoPromo
 
-One small native ad card, supplied by a public HTTPS JSON catalog. Promote your own apps or approved partners with a web, Universal Link or App Store destination. No advertising network SDK, account, device identifier, impression event or click-tracking service is included.
+One small native ad card, supplied by a public HTTPS JSON catalog. Promote your own apps or approved partners with a web, Universal Link or App Store destination. No advertising network SDK, account, device identifier or impression collection is included. Interaction events are opt-in and are not sent by default.
 
 Swift 6 · iOS 17+ · macOS 14+ · no external package dependencies.
 
@@ -9,7 +9,7 @@ Swift 6 · iOS 17+ · macOS 14+ · no external package dependencies.
 ```swift
 .package(
     url: "https://github.com/axiom-orient/moPromo.git",
-    revision: "mo-naming-358fe3c1cf86"
+    exact: "0.4.0"
 )
 ```
 
@@ -55,6 +55,7 @@ struct HomeScreen: View {
     var body: some View {
         PromotionPlacement(
             configuration: promotion,
+            placement: .home,
             about: showAdInformation,
             onFailure: recordFailure
         ) { advertisement in
@@ -71,6 +72,8 @@ struct HomeScreen: View {
 ```
 
 The callbacks connect to the app's existing ad information/reporting flow and internal diagnostics. Provide useful ad information and a working report action before enabling production ads. The information flow must explain that selection uses the host app, catalog order and schedule, without personal targeting.
+
+`PromotionPlacement` accepts a finite local `placement` (`.home`, `.settings`, `.inline`, `.other`) and an optional no-op `onEvent` callback. Events describe explicit clicks, OS open outcomes and information requests for the exact displayed card. They do not include the destination URL or measure impressions, visits, installs or sales. See [optional event metrics](docs/ANALYTICS.md).
 
 `PromotionPlacement` owns transient ad retrieval, the feed lease and optional icon loading. The compatible default `.device` mode uses an intended five-minute lease; opt-in `.server` mode uses the origin's bounded monotonic lease (60seconds on the canonical service). It shows only one eligible card, excludes the host app, rotates distinct targets once per UTC minute and opens the exact displayed HTTPS destination with the system `openURL` action. A failed open is reported through `onFailure`.
 
@@ -129,6 +132,8 @@ Catalog and image requests contain no app/user IDs, locale, authentication, cook
 Transport rejects redirects. Catalog limits are 32 KiB for v2/v3 and 128 KiB for v4. Optional icons use the catalog origin and the existing `/v2/assets/<sha256>.png` or `.jpg` path, at most 96 KiB. Bytes must match the digest and decode as one static PNG/JPEG frame up to 256×256 pixels. Invalid artwork is reported and omitted; the same valid text card remains. A verified image never extends an expired card's lease.
 
 Your app owns its Store, navigation, consent, reporting, design tokens and persistence. The package cannot alter application data, IDs, receipts, generation recovery or automatic sharing.
+
+The optional browser integration is documented in [Web/README.md](Web/README.md); it is separate from the native event contract.
 
 ## License and status
 

@@ -10,6 +10,7 @@ public struct PromotionCatalog: Sendable {
     public let validUntil: Date
     public let schemaVersion: Int
     private let enabled: Bool
+    private let catalogRevision: PromotionCatalogRevision
     private let campaigns: [Campaign]
 
     public init(data: Data) throws {
@@ -21,15 +22,19 @@ public struct PromotionCatalog: Sendable {
         catch { throw ReadError.malformed }
         guard [2, 3, 4].contains(payload.schemaVersion) else { throw ReadError.unsupportedSchema }
         guard data.count <= (payload.schemaVersion == 4 ? 128 : 32) * 1024 else { throw ReadError.sizeLimit }
-        guard Self.validRevision(payload.revision) else { throw ReadError.invalidRevision }
+        let catalogRevision: PromotionCatalogRevision
+        do { catalogRevision = try PromotionCatalogRevision(rawValue: payload.revision) }
+        catch { throw ReadError.invalidRevision }
         guard payload.campaigns.count <= (payload.schemaVersion == 4 ? 128 : 12) else { throw ReadError.campaignLimit }
         guard Set(payload.campaigns.map(\.id)).count == payload.campaigns.count else {
             throw ReadError.duplicateCampaignID
         }
-        revision = payload.revision; enabled = payload.enabled; validUntil = payload.validUntil
+        revision = catalogRevision.rawValue; self.catalogRevision = catalogRevision
+        enabled = payload.enabled; validUntil = payload.validUntil
         schemaVersion = payload.schemaVersion
         campaigns = payload.campaigns.filter {
-            PromotionAppID.valid($0.id) && PromotionAppID.valid($0.host) && PromotionAppID.valid($0.target)
+            (try? PromotionCampaignID(rawValue: $0.id)) != nil
+                && PromotionAppID.valid($0.host) && PromotionAppID.valid($0.target)
                 && $0.startsAt < $0.endsAt && Self.validCopy($0.description.ko) && Self.validCopy($0.description.en)
         }
     }
@@ -43,7 +48,7 @@ public struct PromotionCatalog: Sendable {
                   let target = targets.first(where: { $0.id.rawValue == campaign.target }) else { return nil }
             return .init(card: PromotionCard(id: campaign.id, target: target.id, title: target.title,
                 description: campaign.description.text(language: language),
-                destination: target.destination, icon: campaign.icon),
+                destination: target.destination, icon: campaign.icon, catalogRevision: catalogRevision),
                 startsAt: campaign.startsAt, endsAt: campaign.endsAt)
         }
         return makeRotation(host: host, permitted: schemaVersion == 2 && uniqueRegistry,
@@ -64,7 +69,8 @@ public struct PromotionCatalog: Sendable {
                 description: campaign.description.text(language: language, extended: schemaVersion == 4),
                 destination: destination, icon: campaign.icon,
                 artwork: schemaVersion == 4 ? campaign.artwork : nil,
-                layout: schemaVersion == 4 ? campaign.layout : .compact),
+                layout: schemaVersion == 4 ? campaign.layout : .compact,
+                catalogRevision: catalogRevision),
                 startsAt: campaign.startsAt, endsAt: campaign.endsAt)
         }
         return makeRotation(host: host, permitted: schemaVersion == 3 || schemaVersion == 4, entries: entries,
@@ -77,12 +83,6 @@ public struct PromotionCatalog: Sendable {
             && (notBefore?.timeIntervalSince1970.isFinite ?? true)
         return PromotionRotation(enabled: enabled && permitted && validBounds && PromotionAppID.valid(host.rawValue),
             validFrom: notBefore, validUntil: min(validUntil, notAfter ?? validUntil), entries: entries)
-    }
-
-    private static func validRevision(_ value: String) -> Bool {
-        (1...64).contains(value.utf8.count) && value.utf8.allSatisfy {
-            (97...122).contains($0) || (48...57).contains($0) || $0 == 45
-        }
     }
 
     private static func validCopy(_ value: String) -> Bool {

@@ -16,17 +16,22 @@ public struct PromotionPlacement<Content: View>: View {
     private let configuration: PromotionConfiguration
     private let isEnabled: Bool
     private let style: PromotionCardView.Style
+    private let placement: PromotionEvent.Placement
     private let about: (PromotionCard) -> Void
     private let onFailure: (any Error) -> Void
+    private let onEvent: (PromotionEvent) -> Void
     private let content: (PromotionAdvertisement?) -> Content
 
     public init(configuration: PromotionConfiguration, isEnabled: Bool = true,
                 style: PromotionCardView.Style = .standard,
+                placement: PromotionEvent.Placement = .other,
                 about: @escaping (PromotionCard) -> Void,
                 onFailure: @escaping (any Error) -> Void,
+                onEvent: @escaping (PromotionEvent) -> Void = { _ in },
                 @ViewBuilder content: @escaping (PromotionAdvertisement?) -> Content) {
         self.configuration = configuration; self.isEnabled = isEnabled; self.style = style
-        self.about = about; self.onFailure = onFailure; self.content = content
+        self.placement = placement; self.about = about; self.onFailure = onFailure
+        self.onEvent = onEvent; self.content = content
     }
 
     public var body: some View {
@@ -34,16 +39,20 @@ public struct PromotionPlacement<Content: View>: View {
         let serverCard = usesServerTime ? currentServerCard : nil
         PromotionTimeline(optionalRotation: usesServerTime ? nil : currentRotation) { deviceCard in
             let card = usesServerTime ? serverCard : deviceCard
-            content(card.map { card in
-                PromotionAdvertisement(card: card, client: client, imageCache: imageCache, language: locale.identifier,
-                                       style: style, about: about, onFailure: onFailure, permitsOpening: permitsOpening)
-            })
+            content(advertisement(for: card))
         }
         .task(id: Request(configuration: configuration, active: active)) { await receive() }
         .onDisappear { imageCache.removeAll() }
     }
 
     private var active: Bool { isEnabled && scenePhase == .active }
+    private func advertisement(for card: PromotionCard?) -> PromotionAdvertisement? {
+        guard let card else { return nil }
+        return PromotionAdvertisement(card: card, host: configuration.host,
+            placement: placement, client: client, imageCache: imageCache, language: locale.identifier,
+            style: style, about: about, onFailure: onFailure, onEvent: onEvent,
+            permitsOpening: permitsOpening)
+    }
     private var client: PromotionFeedClient {
         PromotionFeedClient(endpoint: configuration.endpoint, clockPolicy: configuration.clockPolicy)
     }
@@ -116,12 +125,15 @@ public struct PromotionPlacement<Content: View>: View {
 @MainActor
 public struct PromotionAdvertisement: View {
     public let card: PromotionCard
+    fileprivate let host: PromotionAppID
+    fileprivate let placement: PromotionEvent.Placement
     fileprivate let client: PromotionFeedClient
     fileprivate let imageCache: PromotionImageCache
     fileprivate let language: String
     fileprivate let style: PromotionCardView.Style
     fileprivate let about: (PromotionCard) -> Void
     fileprivate let onFailure: (any Error) -> Void
+    fileprivate let onEvent: (PromotionEvent) -> Void
     fileprivate let permitsOpening: @MainActor (PromotionCard) -> Bool
 
     @Environment(\.openURL) private var openURL
@@ -130,19 +142,23 @@ public struct PromotionAdvertisement: View {
 
     public enum InteractionError: Error, Sendable { case destinationNotOpened }
 
-    fileprivate init(card: PromotionCard, client: PromotionFeedClient, imageCache: PromotionImageCache, language: String,
+    fileprivate init(card: PromotionCard, host: PromotionAppID,
+                     placement: PromotionEvent.Placement, client: PromotionFeedClient,
+                     imageCache: PromotionImageCache, language: String,
                      style: PromotionCardView.Style, about: @escaping (PromotionCard) -> Void,
                      onFailure: @escaping (any Error) -> Void,
+                     onEvent: @escaping (PromotionEvent) -> Void,
                      permitsOpening: @escaping @MainActor (PromotionCard) -> Bool) {
-        self.card = card; self.client = client; self.imageCache = imageCache
+        self.card = card; self.host = host; self.placement = placement
+        self.client = client; self.imageCache = imageCache
         self.language = language; self.style = style
-        self.about = about; self.onFailure = onFailure
+        self.about = about; self.onFailure = onFailure; self.onEvent = onEvent
         self.permitsOpening = permitsOpening
     }
 
     public var body: some View {
         PromotionCardView(card: card, language: language, style: style,
-                          presentation: .advertisement(open: open, about: about),
+                          presentation: .advertisement(open: open, about: showInformation),
                           icon: artwork.flatMap { $0.asset == card.icon ? $0.image : nil },
                           artwork: creative.flatMap { $0.asset == card.artwork ? $0.image : nil })
             .task(id: card.icon) { await receiveArtwork() }
@@ -150,11 +166,28 @@ public struct PromotionAdvertisement: View {
     }
 
     private func open(_ displayed: PromotionCard) {
-        guard permitsOpening(displayed) else { onFailure(PromotionTimeError.expiredFeed); return }
+        emit(.adClick, .requested, card: displayed)
+        guard permitsOpening(displayed) else {
+            emit(.adOpen, .blocked, card: displayed)
+            onFailure(PromotionTimeError.expiredFeed)
+            return
+        }
         guard let destination = displayed.destinationURL else { return }
         openURL(destination) { accepted in
+            emit(.adOpen, accepted ? .accepted : .failed, card: displayed)
             if !accepted { onFailure(InteractionError.destinationNotOpened) }
         }
+    }
+
+    private func showInformation(_ displayed: PromotionCard) {
+        emit(.adInfo, .requested, card: displayed)
+        about(displayed)
+    }
+
+    private func emit(_ name: PromotionEvent.Name, _ result: PromotionEvent.Result, card: PromotionCard) {
+        guard let event = try? PromotionEvent(name: name, result: result, card: card,
+                                              host: host, placement: placement) else { return }
+        onEvent(event)
     }
 
     private func receiveArtwork() async {
