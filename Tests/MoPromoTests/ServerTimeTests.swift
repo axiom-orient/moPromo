@@ -1,6 +1,6 @@
 #if !os(Linux)
-import AppPromotion
-@testable import AppPromotionRemote
+import MoPromo
+@testable import MoPromoRemote
 import Foundation
 import Testing
 

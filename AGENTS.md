@@ -1,4 +1,4 @@
-# AppPromotion
+# MoPromo
 
 Read README.md and docs/CATALOG.md before editing contracts. Work in English; reply in Korean when requested.
 Keep Foundation selection values, URLSession transport, SwiftUI UI and optional branded examples in separate targets.

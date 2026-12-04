@@ -1,4 +1,4 @@
-# AppPromotion
+# MoPromo
 
 One small native ad card, supplied by a public HTTPS JSON catalog. Promote your own apps or approved partners with a web, Universal Link or App Store destination. No advertising network SDK, account, device identifier, impression event or click-tracking service is included.
 
@@ -8,20 +8,20 @@ Swift 6 · iOS 17+ · macOS 14+ · no external package dependencies.
 
 ```swift
 .package(
-    url: "https://github.com/axiom-orient/AppPromotion.git",
-    exact: "0.3.4"
+    url: "https://github.com/axiom-orient/moPromo.git",
+    revision: "mo-naming-358fe3c1cf86"
 )
 ```
 
 Link these products in the UI/composition target for the example below:
 
 ```swift
-.product(name: "AppPromotion", package: "AppPromotion"),
-.product(name: "AppPromotionRemote", package: "AppPromotion"),
-.product(name: "AppPromotionUI", package: "AppPromotion")
+.product(name: "MoPromo", package: "mopromo"),
+.product(name: "MoPromoRemote", package: "mopromo"),
+.product(name: "MoPromoUI", package: "mopromo")
 ```
 
-Keep only the Foundation-only `AppPromotion` product in a domain target that needs catalog values. `AppPromotionExamples` is optional branded preview material; it is not required for production.
+Keep only the Foundation-only `MoPromo` product in a domain target that needs catalog values. `MoPromoExamples` is optional branded preview material; it is not required for production.
 
 ## Receive and show one card
 
@@ -29,7 +29,7 @@ Choose a catalog you operate or trust. The v3 operator approves the advertised t
 
 ```swift
 import Foundation
-import AppPromotionRemote
+import MoPromoRemote
 
 let promotion = try PromotionConfiguration(
     catalogURL: URL(string: "https://promotions.example.net/v3/campaigns.json")!,
@@ -42,9 +42,9 @@ The example hostname is reserved for documentation. Replace it with your approve
 Wrap the existing screen container. Insert the optional advertisement only when it exists:
 
 ```swift
-import AppPromotion
-import AppPromotionRemote
-import AppPromotionUI
+import MoPromo
+import MoPromoRemote
+import MoPromoUI
 import SwiftUI
 
 struct HomeScreen: View {

@@ -2,20 +2,20 @@
 import PackageDescription
 
 let package = Package(
-    name: "AppPromotion",
+    name: "MoPromo",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
-        .library(name: "AppPromotion", targets: ["AppPromotion"]),
-        .library(name: "AppPromotionRemote", targets: ["AppPromotionRemote"]),
-        .library(name: "AppPromotionUI", targets: ["AppPromotionUI"]),
-        .library(name: "AppPromotionExamples", targets: ["AppPromotionExamples"])
+        .library(name: "MoPromo", targets: ["MoPromo"]),
+        .library(name: "MoPromoRemote", targets: ["MoPromoRemote"]),
+        .library(name: "MoPromoUI", targets: ["MoPromoUI"]),
+        .library(name: "MoPromoExamples", targets: ["MoPromoExamples"])
     ],
     targets: [
-        .target(name: "AppPromotion"),
-        .target(name: "AppPromotionRemote", dependencies: ["AppPromotion"]),
-        .target(name: "AppPromotionUI", dependencies: ["AppPromotion", "AppPromotionRemote"]),
-        .target(name: "AppPromotionExamples", dependencies: ["AppPromotion"], resources: [.process("Resources")]),
-        .testTarget(name: "AppPromotionTests", dependencies: ["AppPromotion", "AppPromotionRemote"])
+        .target(name: "MoPromo"),
+        .target(name: "MoPromoRemote", dependencies: ["MoPromo"]),
+        .target(name: "MoPromoUI", dependencies: ["MoPromo", "MoPromoRemote"]),
+        .target(name: "MoPromoExamples", dependencies: ["MoPromo"], resources: [.process("Resources")]),
+        .testTarget(name: "MoPromoTests", dependencies: ["MoPromo", "MoPromoRemote"])
     ],
     swiftLanguageModes: [.v6]
 )

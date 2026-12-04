@@ -1,6 +1,6 @@
 # Renewal research decisions
 
-Reviewed on 2026-11-06 against the package's one-card scope. These are source/document comparisons, not runtime qualification of the referenced projects. No third-party code or package dependency was copied into AppPromotion.
+Reviewed on 2026-11-06 against the package's one-card scope. These are source/document comparisons, not runtime qualification of the referenced projects. No third-party code or package dependency was copied into MoPromo.
 
 | Primary source | Relevant approach | Decision |
 | --- | --- | --- |

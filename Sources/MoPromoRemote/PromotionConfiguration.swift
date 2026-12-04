@@ -1,6 +1,6 @@
 #if !os(Linux)
 import Foundation
-import AppPromotion
+import MoPromo
 
 /// Server mode requires a fresh request-bound time proof; it never falls back to the device clock.
 public enum PromotionClockPolicy: Equatable, Sendable {

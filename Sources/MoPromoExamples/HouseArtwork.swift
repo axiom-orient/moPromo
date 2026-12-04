@@ -1,5 +1,5 @@
 #if os(iOS)
-import AppPromotion
+import MoPromo
 import Foundation
 import ImageIO
 import SwiftUI

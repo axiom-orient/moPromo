@@ -1,4 +1,4 @@
-import AppPromotion
+import MoPromo
 import Foundation
 import Testing
 

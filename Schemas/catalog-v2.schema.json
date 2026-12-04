@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "AppPromotion catalog v2",
+  "title": "MoPromo catalog v2",
   "type": "object",
   "required": ["schemaVersion", "revision", "enabled", "validUntil", "campaigns"],
   "properties": {

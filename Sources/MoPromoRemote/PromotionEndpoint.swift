@@ -1,6 +1,6 @@
 #if !os(Linux)
 import Foundation
-import AppPromotion
+import MoPromo
 
 /// One public HTTPS resource. It never contains credentials or per-user request parameters.
 public struct PromotionEndpoint: Equatable, Sendable {

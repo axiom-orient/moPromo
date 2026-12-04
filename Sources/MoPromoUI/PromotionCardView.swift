@@ -1,5 +1,5 @@
 #if canImport(SwiftUI)
-import AppPromotion
+import MoPromo
 import Foundation
 import SwiftUI
 
