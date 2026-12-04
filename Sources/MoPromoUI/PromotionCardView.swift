@@ -135,7 +135,11 @@ public struct PromotionCardView: View {
             renderer.view(.init(card: card, language: language, icon: icon, artwork: artwork, style: style,
                                 isPressed: interaction != nil, failure: onRenderingFailure))
                 .allowsHitTesting(false).accessibilityHidden(true)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .center, spacing: 6) {
+                if let icon {
+                    icon.resizable().scaledToFit().frame(width: 14, height: 14)
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
+                }
                 Text(verbatim: card.title).font(style.caption.weight(.semibold)).foregroundStyle(style.ink)
                 Text(verbatim: adAttribution).font(style.caption).foregroundStyle(style.secondaryInk)
             }

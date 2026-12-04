@@ -22,21 +22,6 @@ struct PromotionStoryArtwork: View {
             let leave = ease(0.16, 0.30)
             let ending = 1 - ease(0.87, 1)
             ZStack {
-                Canvas { graphics, size in
-                    var path = Path()
-                    path.move(to: CGPoint(x: 0, y: 82))
-                    path.addCurve(to: CGPoint(x: size.width, y: 60),
-                                  control1: CGPoint(x: size.width * 0.3, y: CGFloat(92 - 28 * arrival)),
-                                  control2: CGPoint(x: size.width * 0.7, y: CGFloat(44 + 30 * gathering)))
-                    graphics.stroke(path, with: .color(ink.opacity(0.08 + 0.04 * arrival)), lineWidth: 16)
-                    for index in 0..<8 {
-                        let x = CGFloat(index) * size.width / 7
-                        let point = CGRect(x: x + CGFloat(5 * sin(progress * 5 + Double(index))),
-                                           y: 75, width: 2, height: 2)
-                        graphics.fill(Path(ellipseIn: point), with: .color(ink.opacity(0.08 * ending)))
-                    }
-                }
-                .clipped()
                 VStack(spacing: 2) {
                     RoundedRectangle(cornerRadius: 8)
                         .fill(surface)
@@ -49,7 +34,7 @@ struct PromotionStoryArtwork: View {
                     }.foregroundStyle(ink)
                 }
                 .rotationEffect(.degrees(-9 * leave))
-                .position(x: width - 54 + CGFloat(62 * leave), y: 62)
+                .position(x: width - 54 + CGFloat(62 * leave), y: 30)
                 .opacity(1 - leave)
                 ForEach(0..<3) { index in
                     paper(index)
@@ -60,13 +45,13 @@ struct PromotionStoryArtwork: View {
                                 + (inset + 22 + CGFloat(index * 12)) * CGFloat(arrival)
                                 + CGFloat(index - 1) * 5 * CGFloat(gathering)) * CGFloat(1 - compact)
                                 + (inset + 12 + CGFloat(index - 1) * 3) * CGFloat(compact),
-                            y: 58 + CGFloat(index % 2 == 0 ? -3 : 5) * CGFloat(1 - gathering))
+                            y: 28 + CGFloat(index % 2 == 0 ? -3 : 5) * CGFloat(1 - gathering))
                         .opacity(arrival * ending)
                 }
                 RoundedRectangle(cornerRadius: 4)
                     .stroke(ink.opacity(0.6), lineWidth: 1.4)
                     .frame(width: 65 - 41 * compact, height: 37 - 13 * compact)
-                    .position(x: inset + 34 - CGFloat(22 * compact), y: 57)
+                    .position(x: inset + 34 - CGFloat(22 * compact), y: 28)
                     .opacity(gathering * ending)
                 if motif == .speakingUp {
                     Image(systemName: "bubble.left.fill")
@@ -78,7 +63,7 @@ struct PromotionStoryArtwork: View {
                             }
                         }
                         .scaleEffect(1 - 0.5 * compact)
-                        .position(x: inset + 39 - CGFloat(27 * compact), y: 53)
+                        .position(x: inset + 39 - CGFloat(27 * compact), y: 28)
                         .opacity(arrival * ending)
                 }
             }

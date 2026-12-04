@@ -70,27 +70,23 @@ struct PromotionStoryView: View {
             ZStack(alignment: .topLeading) {
                 context.accent.opacity(0.035 * sin(effectiveProgress * .pi))
                 PromotionStoryArtwork(motif: story.motif, progress: effectiveProgress,
-                                      ink: context.ink, surface: context.surface, inset: start)
-                caption(story.setup, width: width - start - 108)
-                    .offset(x: start - CGFloat(5 * ease(0.24, 0.31)), y: top)
-                    .opacity(1 - ease(0.24, 0.31))
-                caption(story.payoff, width: width - start - 78 - context.contentInsets.trailing)
-                    .offset(x: start + 78 + CGFloat(6 * (1 - ease(0.30, 0.38))), y: top)
-                    .opacity(ease(0.30, 0.38) * (1 - ease(0.66, 0.73)))
-                caption(story.source, width: width - start - 32 - context.contentInsets.trailing)
-                    .offset(x: start + 32, y: top)
-                    .opacity(ease(0.71, 0.80))
-                if let icon = context.icon {
-                    icon.resizable().scaledToFit()
-                        .frame(width: 24, height: 24)
-                        .clipShape(RoundedRectangle(cornerRadius: 5))
-                        .offset(x: start, y: top + 8)
-                        .opacity(ease(0.86, 1))
-                }
+                                      ink: context.ink, surface: context.surface, inset: 0)
+                    .frame(width: 68, height: 54).clipped()
+                    .offset(x: start, y: top)
+                    .opacity(1 - ease(0.68, 0.71))
+                caption(story.setup, width: width - start - 84 - context.contentInsets.trailing, prominent: true)
+                    .offset(x: start + 84, y: top)
+                    .opacity(1 - ease(0.25, 0.29))
+                caption(story.payoff, width: width - start - 84 - context.contentInsets.trailing, prominent: true)
+                    .offset(x: start + 84, y: top)
+                    .opacity(ease(0.30, 0.35) * (1 - ease(0.65, 0.69)))
+                caption(story.source, width: width - start - context.contentInsets.trailing, prominent: false)
+                    .offset(x: start, y: top)
+                    .opacity(ease(0.72, 0.78))
                 if let prepared, prepared.identity == key, effectiveProgress < 0.35, !failed, allowed {
                     accent(prepared, key: key)
                         .frame(width: 44, height: 44)
-                        .offset(x: width - 76, y: top - 1)
+                        .offset(x: start + 12, y: top - 1)
                         .opacity(1 - ease(0.27, 0.35))
                 }
             }
@@ -107,12 +103,12 @@ struct PromotionStoryView: View {
         .task(id: Activity(identity: key, allowed: allowed)) { await play(key) }
     }
 
-    private func caption(_ text: String, width: CGFloat) -> some View {
+    private func caption(_ text: String, width: CGFloat, prominent: Bool) -> some View {
         Text(verbatim: text)
-            .font(context.body).foregroundStyle(context.ink)
+            .font(context.body.weight(prominent ? .semibold : .regular)).foregroundStyle(context.ink)
             .fixedSize(horizontal: false, vertical: true)
             .frame(width: max(1, width), alignment: .leading)
-            .background(context.surface.opacity(0.96))
+
     }
 
     private func accent(_ prepared: Preparation, key: Identity) -> some View {
