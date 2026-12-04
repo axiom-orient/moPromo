@@ -25,6 +25,7 @@ struct PromotionStoryView: View {
     @State private var prepared: Preparation?
     @State private var played: Identity?
     @State private var completed: Identity?
+    @State private var activeKey: Identity?
     @State private var progress: Double = 1
     @State private var writing = InlineRenderRevealPhase.complete
     @State private var presented = false
@@ -129,7 +130,7 @@ struct PromotionStoryView: View {
             },
             onDustFailure: { fail($0, key) },
             onDustPresented: {
-                guard identity == key, allowed, progress < 1, !presented, !failed else { return }
+                guard activeKey == key, allowed, progress < 1, !presented, !failed else { return }
                 presented = true; onEvent(context.card, .dustPresented)
             })
     }
@@ -158,6 +159,7 @@ struct PromotionStoryView: View {
     }
 
     private func play(_ key: Identity) async {
+        activeKey = key
         guard allowed else {
             progress = 1; stage(.still)
             if !isEnabled || reduceMotion || lowPower { onEvent(context.card, .skipped) }
@@ -169,7 +171,7 @@ struct PromotionStoryView: View {
             prepared = try prepare(key)
             onEvent(context.card, .prepared)
             try Task.checkCancellation()
-            guard identity == key, allowed else { return }
+            guard activeKey == key, allowed else { return }
             progress = 0; writing = .zero
             onEvent(context.card, .started); stage(.setup)
             let clock = ContinuousClock()
@@ -179,7 +181,7 @@ struct PromotionStoryView: View {
             while elapsed < 6 {
                 try await clock.sleep(for: .milliseconds(16))
                 try Task.checkCancellation()
-                guard identity == key, allowed, !failed else { return }
+                guard activeKey == key, allowed, !failed else { return }
                 let now = clock.now
                 let delta = previous.duration(to: now).components
                 previous = now
@@ -195,12 +197,12 @@ struct PromotionStoryView: View {
             }
             progress = 1; completed = key; stage(.complete); onEvent(context.card, .completed)
         } catch is CancellationError {
-            if identity == key { progress = 1; stage(.still) }
+            if activeKey == key { progress = 1; stage(.still) }
         } catch { fail(error, key) }
     }
 
     private func fail(_ error: any Error, _ key: Identity) {
-        guard identity == key, !failed else { return }
+        guard activeKey == key, !failed else { return }
         failed = true; progress = 1; stage(.still)
         context.reportFailure(error); onEvent(context.card, .failed)
     }
