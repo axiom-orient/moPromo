@@ -5,7 +5,7 @@ provides both the existing icon adapter and a full-creative native story rendere
 It pins LiveText source `ff4a269047355ec926a06aad7e166ed5f1915659`, matching Sumday's
 existing resolved source; it does not copy/relicense the LiveText engine.
 
-## Full creative — main candidate
+## Full creative — 0.6.0
 
 `PromotionPlacement.creativeRenderer` accepts a passive presentation renderer for
 the whole card. The SDK continues to own the immutable card, main open button,
@@ -14,8 +14,8 @@ The renderer cannot replace the destination, emit clicks, cover the information
 action or create a second ad selection/transport owner.
 
 `PromotionStories.renderer(story:onEvent:onStage:)` provides a six-second sequence
-of setup, payoff and resolution. It changes the caption's position, paper/speech
-props and a restrained full-width background before settling on the original
+of setup, payoff and resolution. It separates a68pt clipped prop lane from a fixed reading lane, fades between
+setup/payoff captions and then leaves the original
 complete copy and verified icon. The accent uses semantic LiveText strokes and
 actual Metal Dust; the complete creative is not a video or GIF.
 
@@ -33,10 +33,21 @@ pretending the interrupted animation completed. Playback happens once per actual
 creative/view lifetime; lease renewal alone does not replay it. There is no
 background playback, permanent playback registry or per-frame I/O.
 
-The full-creative candidate has passed the scoped macOS package compile.
-iPhone source compilation, actual stage capture and interaction qualification
-remain pending until the Sumday evidence is recorded. Earlier icon-adapter
-qualification below does not establish this new full-story behavior.
+Actual iPhone15/iOS27.2.1 captures verified setup/payoff/resolution, actual Metal,
+341×88pt bounds and normal original-store restoration. The first design's overlap
+and heavy background were rejected. The final grid separates decoration from copy,
+removes the caption patches/wave and uses fade-through transitions. Final
+StoryGridCapture.xcresult:1/1 PASS, capture-only, no repeated outgoing click.
+The earlier full flow opened info and Safari, then failed its test-only assumption
+that DayPage already exposed an App Store CTA. Readback confirmed the correct
+DayPage introduction and “공개 설치 준비 중”. This site state is preserved; no false
+Store/install success is claimed. Earlier failed/zero-test evidence is retained.
+Quantitative hitch/energy, system setting toggles and macOS runtime are NOT_RUN.
+No QuickTime, auth/purchase/recovery/deletion or app release was performed.
+
+References used for the revision: Apple HIG layout/typography, Material fade-through,
+Airbnb Lottie reduced-motion handling and Google's six-second storytelling guidance.
+These informed the design; they do not certify taste or performance.
 
 ## Consumer API
 
@@ -64,7 +75,7 @@ under their original owners. The renderer downloads no executable scene or extra
 asset and makes no AI, microphone, install-probe or analytics request. Publishing
 copy alone cannot enable motion in an older installed app.
 
-## Scene and lifetime
+## Icon adapter scene and lifetime
 
 The ordinary copy, product name, disclosure and destination action are available
 from the first frame. Only the existing icon's local visual changes: a small glyph
