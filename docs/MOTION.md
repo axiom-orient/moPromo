@@ -1,9 +1,42 @@
 # Optional native promotion motion
 
 `MoPromoUI` remains static by default. The optional `MoPromoLiveText` product
-adds local LiveText writing and DustKit rendering inside the existing icon bounds.
+provides both the existing icon adapter and a full-creative native story renderer.
 It pins LiveText source `ff4a269047355ec926a06aad7e166ed5f1915659`, matching Sumday's
 existing resolved source; it does not copy/relicense the LiveText engine.
+
+## Full creative — main candidate
+
+`PromotionPlacement.creativeRenderer` accepts a passive presentation renderer for
+the whole card. The SDK continues to own the immutable card, main open button,
+information/report button, full accessibility label and disclosure/product header.
+The renderer cannot replace the destination, emit clicks, cover the information
+action or create a second ad selection/transport owner.
+
+`PromotionStories.renderer(story:onEvent:onStage:)` provides a six-second sequence
+of setup, payoff and resolution. It changes the caption's position, paper/speech
+props and a restrained full-width background before settling on the original
+complete copy and verified icon. The accent uses semantic LiveText strokes and
+actual Metal Dust; the complete creative is not a video or GIF.
+
+The consumer selects a finite motif (`paperReunion`, `pageAssembly`, `speakingUp`).
+`PromotionStory(copy:breakAfter:motif:)` splits the actual published copy at the
+specified separator and retains the exact source. A different source is rejected
+by renderer admission. Customer app IDs, slogans and destinations are not stored
+in the SDK. No server/CMS schema change or new publication is required.
+
+The story uses an88pt card with a reserved header/information zone. Widths below
+320pt, larger Dynamic Type, unsupported locales or absent valid stories retain
+the original untruncated catalog composition. Reduce Motion, low power, an
+inactive/hidden scene and a press preserve the full static message without
+pretending the interrupted animation completed. Playback happens once per actual
+creative/view lifetime; lease renewal alone does not replay it. There is no
+background playback, permanent playback registry or per-frame I/O.
+
+The full-creative candidate has passed the scoped macOS package compile.
+iPhone source compilation, actual stage capture and interaction qualification
+remain pending until the Sumday evidence is recorded. Earlier icon-adapter
+qualification below does not establish this new full-story behavior.
 
 ## Consumer API
 

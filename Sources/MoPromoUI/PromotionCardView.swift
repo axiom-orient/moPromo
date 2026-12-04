@@ -47,6 +47,8 @@ public struct PromotionCardView: View {
     private let sourceArtwork: Image?
     private let layoutPolicy: PromotionLayoutPolicy
     private let iconRenderer: PromotionIconRenderer?
+    private let creativeRenderer: PromotionCreativeRenderer?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let onRenderingFailure: (any Error) -> Void
     @State private var interaction: Interaction?
     private var card: PromotionCard { interaction?.card ?? sourceCard }
@@ -63,12 +65,14 @@ public struct PromotionCardView: View {
                 presentation: Presentation, icon: Image? = nil, artwork: Image? = nil,
                 layoutPolicy: PromotionLayoutPolicy = .catalog,
                 iconRenderer: PromotionIconRenderer? = nil,
+                creativeRenderer: PromotionCreativeRenderer? = nil,
                 onRenderingFailure: @escaping (any Error) -> Void = { _ in }) {
         self.sourceCard = card
         self.language = Locale(identifier: language).language.languageCode?.identifier ?? "en"
         self.style = style
         self.presentation = presentation; self.sourceIcon = icon; self.sourceArtwork = artwork
         self.layoutPolicy = layoutPolicy; self.iconRenderer = iconRenderer
+        self.creativeRenderer = creativeRenderer
         self.onRenderingFailure = onRenderingFailure
     }
 
@@ -116,6 +120,33 @@ public struct PromotionCardView: View {
     }
 
     @ViewBuilder private var creative: some View {
+        if let creativeRenderer, creativeRenderer.supports(card, language: language), dynamicTypeSize <= .large {
+            ViewThatFits(in: .horizontal) {
+                storyCreative(creativeRenderer).frame(minWidth: 320)
+                catalogCreative
+            }
+        } else {
+            catalogCreative
+        }
+    }
+
+    private func storyCreative(_ renderer: PromotionCreativeRenderer) -> some View {
+        ZStack(alignment: .topLeading) {
+            renderer.view(.init(card: card, language: language, icon: icon, artwork: artwork, style: style,
+                                isPressed: interaction != nil, failure: onRenderingFailure))
+                .allowsHitTesting(false).accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: card.title).font(style.caption.weight(.semibold)).foregroundStyle(style.ink)
+                Text(verbatim: adAttribution).font(style.caption).foregroundStyle(style.secondaryInk)
+            }
+            .padding(.leading, style.inset).padding(.trailing, 48).padding(.top, style.inset * 0.5)
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity).frame(height: 88)
+        .clipped().contentShape(Rectangle())
+    }
+
+    @ViewBuilder private var catalogCreative: some View {
         switch layoutPolicy == .compact ? .compact : card.layout {
         case .compact:
             HStack(alignment: .center, spacing: 12) {

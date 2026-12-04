@@ -19,6 +19,7 @@ public struct PromotionPlacement<Content: View>: View {
     private let placement: PromotionEvent.Placement
     private let layoutPolicy: PromotionLayoutPolicy
     private let iconRenderer: PromotionIconRenderer?
+    private let creativeRenderer: PromotionCreativeRenderer?
     private let about: (PromotionCard) -> Void
     private let onFailure: (any Error) -> Void
     private let onEvent: (PromotionEvent) -> Void
@@ -28,6 +29,7 @@ public struct PromotionPlacement<Content: View>: View {
                 style: PromotionCardView.Style = .standard,
                 placement: PromotionEvent.Placement = .other,
                 layoutPolicy: PromotionLayoutPolicy = .catalog, iconRenderer: PromotionIconRenderer? = nil,
+                creativeRenderer: PromotionCreativeRenderer? = nil,
                 about: @escaping (PromotionCard) -> Void,
                 onFailure: @escaping (any Error) -> Void,
                 onEvent: @escaping (PromotionEvent) -> Void = { _ in },
@@ -35,6 +37,7 @@ public struct PromotionPlacement<Content: View>: View {
         self.configuration = configuration; self.isEnabled = isEnabled; self.style = style
         self.placement = placement; self.about = about; self.onFailure = onFailure
         self.layoutPolicy = layoutPolicy; self.iconRenderer = iconRenderer
+        self.creativeRenderer = creativeRenderer
         self.onEvent = onEvent; self.content = content
     }
 
@@ -54,7 +57,7 @@ public struct PromotionPlacement<Content: View>: View {
         guard let card else { return nil }
         return PromotionAdvertisement(card: card, host: configuration.host,
             placement: placement, client: client, imageCache: imageCache, language: locale.identifier,
-            style: style, layoutPolicy: layoutPolicy, iconRenderer: iconRenderer,
+            style: style, layoutPolicy: layoutPolicy, iconRenderer: iconRenderer, creativeRenderer: creativeRenderer,
             about: about, onFailure: onFailure, onEvent: onEvent,
             permitsOpening: permitsOpening)
     }
@@ -138,6 +141,7 @@ public struct PromotionAdvertisement: View {
     fileprivate let style: PromotionCardView.Style
     fileprivate let layoutPolicy: PromotionLayoutPolicy
     fileprivate let iconRenderer: PromotionIconRenderer?
+    fileprivate let creativeRenderer: PromotionCreativeRenderer?
     fileprivate let about: (PromotionCard) -> Void
     fileprivate let onFailure: (any Error) -> Void
     fileprivate let onEvent: (PromotionEvent) -> Void
@@ -153,6 +157,7 @@ public struct PromotionAdvertisement: View {
                      placement: PromotionEvent.Placement, client: PromotionFeedClient,
                      imageCache: PromotionImageCache, language: String,
                      style: PromotionCardView.Style, layoutPolicy: PromotionLayoutPolicy, iconRenderer: PromotionIconRenderer?,
+                     creativeRenderer: PromotionCreativeRenderer?,
                      about: @escaping (PromotionCard) -> Void,
                      onFailure: @escaping (any Error) -> Void,
                      onEvent: @escaping (PromotionEvent) -> Void,
@@ -161,6 +166,7 @@ public struct PromotionAdvertisement: View {
         self.client = client; self.imageCache = imageCache
         self.language = language; self.style = style
         self.layoutPolicy = layoutPolicy; self.iconRenderer = iconRenderer
+        self.creativeRenderer = creativeRenderer
         self.about = about; self.onFailure = onFailure; self.onEvent = onEvent
         self.permitsOpening = permitsOpening
     }
@@ -170,7 +176,8 @@ public struct PromotionAdvertisement: View {
                           presentation: .advertisement(open: open, about: showInformation),
                           icon: artwork.flatMap { $0.asset == card.icon ? $0.image : nil },
                           artwork: creative.flatMap { $0.asset == card.artwork ? $0.image : nil },
-                          layoutPolicy: layoutPolicy, iconRenderer: iconRenderer, onRenderingFailure: onFailure)
+                          layoutPolicy: layoutPolicy, iconRenderer: iconRenderer,
+                          creativeRenderer: creativeRenderer, onRenderingFailure: onFailure)
             .task(id: card.icon) { await receiveArtwork() }
             .task(id: card.artwork) { await receiveCreative() }
     }
