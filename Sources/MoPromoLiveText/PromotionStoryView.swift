@@ -1,9 +1,6 @@
 #if os(iOS)
 import DustKit
 import Foundation
-import LiveTextApple
-import LiveTextPresentation
-import LiveTextWritingUI
 import MoPromo
 import MoPromoUI
 import SwiftUI
@@ -27,7 +24,7 @@ struct PromotionStoryView: View {
     @State private var completed: Identity?
     @State private var activeKey: Identity?
     @State private var progress: Double = 1
-    @State private var writing = InlineRenderRevealPhase.complete
+    @State private var readingWidth: CGFloat = 197
     @State private var presented = false
     @State private var failed = false
     @State private var lastStage: PromotionStoryStage?
@@ -38,18 +35,18 @@ struct PromotionStoryView: View {
         let iconSHA: String?
         let dark: Bool
         let ink: Color
+        let width: CGFloat
     }
     private struct Activity: Equatable { let identity: Identity; let allowed: Bool }
     private struct Preparation {
         let identity: Identity
-        let scene: InlineLiveTextScene<InlineEmptyAssetGeometryProvider>
-        let viewport: InlineRenderViewport
+        let source: DustSource
         let dust: DustConfiguration
     }
-    private enum Failure: Error { case presentationTimedOut }
+    private enum Failure: Error { case presentationTimedOut, textSnapshotUnavailable }
     private var identity: Identity {
         .init(campaign: context.card.id, story: story, iconSHA: context.card.icon?.sha256,
-              dark: colorScheme == .dark, ink: context.ink)
+              dark: colorScheme == .dark, ink: context.ink, width: readingWidth)
     }
     private var allowed: Bool {
         isEnabled && visible && scenePhase == .active && !reduceMotion && !lowPower && !context.isPressed
@@ -74,24 +71,26 @@ struct PromotionStoryView: View {
                     .frame(width: 68, height: 54).clipped()
                     .offset(x: start, y: top)
                     .opacity(1 - ease(0.68, 0.71))
-                caption(story.setup, width: width - start - 84 - context.contentInsets.trailing, prominent: true)
-                    .offset(x: start + 84, y: top)
-                    .opacity(1 - ease(0.25, 0.29))
+                setupCaption(key: key)
+                    .frame(width: readingWidth, height: 54, alignment: .topLeading)
+                    .clipped().offset(x: start + 84, y: top)
+                    .opacity(1 - ease(0.26, 0.29))
                 caption(story.payoff, width: width - start - 84 - context.contentInsets.trailing, prominent: true)
                     .offset(x: start + 84, y: top)
-                    .opacity(ease(0.30, 0.35) * (1 - ease(0.65, 0.69)))
+                    .mask(alignment: .leading) {
+                        Rectangle().scaleEffect(x: ease(0.30, 0.39), anchor: .leading)
+                    }
+                    .opacity(ease(0.30, 0.33) * (1 - ease(0.65, 0.69)))
                 caption(story.source, width: width - start - context.contentInsets.trailing, prominent: false)
                     .offset(x: start, y: top)
                     .opacity(ease(0.72, 0.78))
-                if let prepared, prepared.identity == key, effectiveProgress < 0.35, !failed, allowed {
-                    accent(prepared, key: key)
-                        .frame(width: 44, height: 44)
-                        .offset(x: start + 12, y: top - 1)
-                        .opacity(1 - ease(0.27, 0.35))
-                }
+
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .clipped().allowsHitTesting(false).accessibilityHidden(true)
+            .onChange(of: width, initial: true) { _, value in
+                readingWidth = max(1, value - start - 84 - context.contentInsets.trailing)
+            }
             .background {
                 PromotionMotionVisibility(globalFrame: geometry.frame(in: .global)) { visible = $0 }
             }
@@ -111,43 +110,37 @@ struct PromotionStoryView: View {
 
     }
 
-    private func accent(_ prepared: Preparation, key: Identity) -> some View {
-        let dustProgress = CGFloat(min(1, max(0, (progress - 0.18) / 0.15)))
-        return LiveTextWritingDustRenderer(
-            content: prepared.scene.swiftUIContent, livePhase: writing,
-            sourcePhase: .complete, viewport: prepared.viewport,
-            configuration: InlineWritingConfiguration(effect: .chalk(.default), color: nil),
-            terminal: .init(progress: dustProgress, configuration: prepared.dust),
-            terminalBlendMode: .overlay(liveOpacity: presented ? 1 - Double(dustProgress) : 1,
-                                        dustOpacity: progress >= 0.18 ? 1 : 0),
-            sourceScale: min(displayScale, 2), sourceDebounce: .zero, sourceIdentity: AnyHashable(key),
-            onSourceFailure: {
-                fail(NSError(domain: "MoPromoStory.Source", code: 1,
-                             userInfo: [NSLocalizedDescriptionKey: $0]), key)
-            },
-            onDustFailure: { fail($0, key) },
-            onDustPresented: {
-                guard activeKey == key, allowed, progress < 1, !presented, !failed else { return }
-                presented = true; onEvent(context.card, .dustPresented)
-            })
+    private func setupCaption(key: Identity) -> some View {
+        let dust = CGFloat(min(1, max(0, (effectiveProgress - 0.18) / 0.10)))
+        return ZStack(alignment: .topLeading) {
+            caption(story.setup, width: readingWidth, prominent: true)
+                .mask(alignment: .leading) {
+                    Rectangle().scaleEffect(x: ease(0, 0.11), anchor: .leading)
+                }
+                .opacity(presented ? 1 - Double(dust) : 1)
+            if let prepared, prepared.identity == key, allowed, effectiveProgress < 0.29, !failed {
+                DustView(source: prepared.source, progress: dust,
+                         configuration: prepared.dust,
+                         onFailure: { fail($0, key) },
+                         onPresented: {
+                             guard activeKey == key, allowed, !presented, !failed else { return }
+                             presented = true; onEvent(context.card, .dustPresented)
+                         })
+                    .opacity(effectiveProgress >= 0.18 ? 1 : 0)
+            }
+        }
     }
 
     private func prepare(_ key: Identity) throws -> Preparation {
-        let face = PromotionAccentFace()
-        let text = story.motif == .speakingUp ? "!" : "?"
-        let atom = try InlineTextAtom(id: "promotion-story-accent", text: text,
-            style: InlineTextStyle(font: FontDescriptor(postScriptName: "Helvetica", pointSize: 28),
-                                   revealMode: .handwriting(faceID: face.id)))
-        let scene = try InlineLiveTextScene(
-            document: InlineDocument(atoms: [.text(atom)]), assets: InlineEmptyAssetGeometryProvider(),
-            configuration: InlineLiveTextLayoutConfiguration(width: 44,
-                magazineStyle: InlineMagazineStyle(mediaGap: 0, minimumTextWidth: 44)),
-            preparation: InlinePreparation(writingFaceStore: InlineWritingFaceStore(faces: [face])),
-            foregroundColor: context.ink)
-        return try Preparation(identity: key, scene: scene,
-            viewport: InlineRenderViewport(x: -8, y: -2, width: 44, height: 44),
-            dust: DustConfiguration(direction: .init(dx: 1, dy: -0.3), distance: 12,
-                                    particleSize: 1.2, maximumParticleCount: 192))
+        let renderer = ImageRenderer(content:
+            caption(story.setup, width: key.width, prominent: true)
+                .frame(width: key.width, height: 54, alignment: .topLeading)
+                .environment(\.colorScheme, colorScheme))
+        renderer.scale = min(displayScale, 2)
+        guard let image = renderer.uiImage else { throw Failure.textSnapshotUnavailable }
+        return try Preparation(identity: key, source: DustSource(image: image),
+            dust: DustConfiguration(direction: .init(dx: 1, dy: -0.15), distance: 8,
+                                    particleSize: 1, maximumParticleCount: 256))
     }
 
     private func stage(_ value: PromotionStoryStage) {
@@ -170,7 +163,7 @@ struct PromotionStoryView: View {
             onEvent(context.card, .prepared)
             try Task.checkCancellation()
             guard activeKey == key, allowed else { return }
-            progress = 0; writing = .zero
+            progress = 0
             onEvent(context.card, .started); stage(.setup)
             let clock = ContinuousClock()
             var previous = clock.now
@@ -189,7 +182,6 @@ struct PromotionStoryView: View {
                     if wait > 0.8 { throw Failure.presentationTimedOut }
                 } else { elapsed += min(seconds, 0.05) }
                 progress = min(1, elapsed / 6)
-                writing = try InlineRenderRevealPhase(min(1, progress / 0.16))
                 if progress >= 0.80 { stage(.resolution) }
                 else if progress >= 0.39 { stage(.payoff) }
             }

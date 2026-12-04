@@ -7,89 +7,75 @@ struct PromotionStoryArtwork: View {
     let ink: Color
     let surface: Color
     let inset: CGFloat
-
-    private func ease(_ start: Double, _ end: Double) -> Double {
-        let value = min(1, max(0, (progress - start) / (end - start)))
-        return value * value * (3 - 2 * value)
+    private var arrival: Double {
+        let p = min(1, max(0, (progress - 0.28) / 0.28))
+        return p * p * (3 - 2 * p)
     }
-
     var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            let arrival = ease(0.30, 0.58)
-            let gathering = ease(0.68, 0.87)
-            let compact = ease(0.58, 0.70)
-            let leave = ease(0.16, 0.30)
-            let ending = 1 - ease(0.87, 1)
-            ZStack {
-                VStack(spacing: 2) {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(surface)
-                        .overlay { RoundedRectangle(cornerRadius: 8).stroke(ink.opacity(0.7), lineWidth: 1.4) }
-                        .frame(width: 28, height: 22)
-                        .overlay(alignment: .bottom) { eyes.padding(.bottom, 5) }
-                    HStack(spacing: 10) {
-                        Capsule().frame(width: 3, height: 7)
-                        Capsule().frame(width: 3, height: 7)
-                    }.foregroundStyle(ink)
-                }
-                .rotationEffect(.degrees(-9 * leave))
-                .position(x: width - 54 + CGFloat(62 * leave), y: 30)
-                .opacity(1 - leave)
-                ForEach(0..<3) { index in
-                    paper(index)
-                        .scaleEffect(1 - 0.65 * compact)
-                        .rotationEffect(.degrees(Double(index - 1) * 13 * (1 - gathering)))
-                        .position(
-                            x: ((width + 28 + CGFloat(index * 22)) * CGFloat(1 - arrival)
-                                + (inset + 22 + CGFloat(index * 12)) * CGFloat(arrival)
-                                + CGFloat(index - 1) * 5 * CGFloat(gathering)) * CGFloat(1 - compact)
-                                + (inset + 12 + CGFloat(index - 1) * 3) * CGFloat(compact),
-                            y: 28 + CGFloat(index % 2 == 0 ? -3 : 5) * CGFloat(1 - gathering))
-                        .opacity(arrival * ending)
-                }
-                RoundedRectangle(cornerRadius: 4)
-                    .stroke(ink.opacity(0.6), lineWidth: 1.4)
-                    .frame(width: 65 - 41 * compact, height: 37 - 13 * compact)
-                    .position(x: inset + 34 - CGFloat(22 * compact), y: 28)
-                    .opacity(gathering * ending)
-                if motif == .speakingUp {
-                    Image(systemName: "bubble.left.fill")
-                        .font(.system(size: 26))
-                        .foregroundStyle(ink.opacity(0.14))
-                        .overlay {
-                            HStack(spacing: 3) {
-                                ForEach(0..<3) { _ in Circle().fill(ink).frame(width: 2, height: 2) }
-                            }
-                        }
-                        .scaleEffect(1 - 0.5 * compact)
-                        .position(x: inset + 39 - CGFloat(27 * compact), y: 28)
-                        .opacity(arrival * ending)
-                }
+        ZStack {
+            switch motif {
+            case .paperReunion: board
+            case .pageAssembly: page
+            case .speakingUp: conversation
             }
         }
-        .allowsHitTesting(false).accessibilityHidden(true)
+        .frame(width: 68, height: 54)
+        .clipped().allowsHitTesting(false).accessibilityHidden(true)
     }
-
-    private var eyes: some View {
-        HStack(spacing: 5) {
-            Circle().frame(width: 1.8, height: 1.8)
-            Circle().frame(width: 1.8, height: 1.8)
-        }
-        .foregroundStyle(ink)
-    }
-
-    private func paper(_ index: Int) -> some View {
-        RoundedRectangle(cornerRadius: 2)
-            .fill(surface)
-            .overlay { RoundedRectangle(cornerRadius: 2).stroke(ink.opacity(0.8), lineWidth: 1.2) }
-            .overlay(alignment: .top) {
-                Image(systemName: index == 1 || motif == .pageAssembly ? "photo" : "line.3.horizontal")
-                    .font(.system(size: 9)).foregroundStyle(ink.opacity(0.8))
-                    .padding(.top, 4)
+    private var board: some View {
+        ZStack {
+            Image(systemName: "tray").font(.system(size: 34, weight: .light)).foregroundStyle(ink)
+                .offset(x: CGFloat(-50 * arrival), y: 8).opacity(1 - arrival)
+            RoundedRectangle(cornerRadius: 4).stroke(ink.opacity(0.65), lineWidth: 1)
+                .frame(width: 58, height: 42).opacity(arrival)
+            ForEach(0..<3) { i in
+                RoundedRectangle(cornerRadius: 1.5).fill(surface)
+                    .overlay { RoundedRectangle(cornerRadius: 1.5).stroke(ink, lineWidth: 1) }
+                    .overlay {
+                        Image(systemName: i == 1 ? "photo" : "text.alignleft")
+                            .font(.system(size: 8)).foregroundStyle(ink)
+                    }
+                    .frame(width: 16, height: 22)
+                    .rotationEffect(.degrees(Double(i - 1) * 28 * (1 - arrival)))
+                    .offset(x: CGFloat(i - 1) * 18, y: CGFloat(36 * (1 - arrival)))
+                    .opacity(arrival)
             }
-            .overlay(alignment: .bottom) { eyes.padding(.bottom, 4) }
-            .frame(width: 21, height: 29)
+            Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(ink)
+                .offset(y: -17).opacity(arrival)
+        }
+    }
+    private var page: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 2).fill(surface)
+                .overlay { RoundedRectangle(cornerRadius: 2).stroke(ink, lineWidth: 1.2) }
+                .frame(width: 37, height: 48).opacity(arrival)
+            ForEach(0..<3) { i in
+                RoundedRectangle(cornerRadius: 1.5).fill(surface)
+                    .overlay { RoundedRectangle(cornerRadius: 1.5).stroke(ink.opacity(0.8), lineWidth: 1) }
+                    .overlay { Image(systemName: "photo").font(.system(size: 11)).foregroundStyle(ink) }
+                    .frame(width: 27 - 7 * arrival, height: 23 - 6 * arrival)
+                    .rotationEffect(.degrees(Double(i - 1) * 22 * (1 - arrival)))
+                    .offset(x: CGFloat(i - 1) * CGFloat(18 * (1 - arrival)),
+                            y: CGFloat(i == 0 ? -9 : 5) * CGFloat(arrival))
+                    .opacity(i == 2 ? 1 - arrival : 1)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Capsule().frame(width: 22, height: 1)
+                Capsule().frame(width: 16, height: 1)
+            }.foregroundStyle(ink.opacity(0.65)).offset(y: 17).opacity(arrival)
+        }
+    }
+    private var conversation: some View {
+        ZStack {
+            Image(systemName: "bubble.left").font(.system(size: 44, weight: .light)).foregroundStyle(ink)
+            HStack(spacing: 4) {
+                ForEach(0..<3) { i in
+                    Capsule().fill(ink)
+                        .frame(width: 3, height: 3 + CGFloat(arrival * Double(i == 1 ? 19 : 10)))
+                        .offset(y: CGFloat((1 - arrival) * sin(progress * 22 - Double(i)) * 2))
+                }
+            }.offset(y: -2)
+        }
     }
 }
 #endif
