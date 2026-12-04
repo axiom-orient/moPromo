@@ -70,20 +70,20 @@ struct PromotionStoryView: View {
                                       ink: context.ink, surface: context.surface, inset: 0)
                     .frame(width: 68, height: 54).clipped()
                     .offset(x: start, y: top)
-                    .opacity(1 - ease(0.68, 0.71))
+                    .opacity(1 - ease(0.74, 0.77))
                 setupCaption(key: key)
                     .frame(width: readingWidth, height: 54, alignment: .topLeading)
                     .clipped().offset(x: start + 84, y: top)
-                    .opacity(1 - ease(0.26, 0.29))
+                    .opacity(1 - ease(0.35, 0.37))
                 caption(story.payoff, width: width - start - 84 - context.contentInsets.trailing, prominent: true)
                     .offset(x: start + 84, y: top)
                     .mask(alignment: .leading) {
-                        Rectangle().scaleEffect(x: ease(0.30, 0.39), anchor: .leading)
+                        Rectangle().scaleEffect(x: ease(0.38, 0.44), anchor: .leading)
                     }
-                    .opacity(ease(0.30, 0.33) * (1 - ease(0.65, 0.69)))
+                    .opacity(ease(0.38, 0.41) * (1 - ease(0.72, 0.74)))
                 caption(story.source, width: width - start - context.contentInsets.trailing, prominent: false)
                     .offset(x: start, y: top)
-                    .opacity(ease(0.72, 0.78))
+                    .opacity(ease(0.78, 0.84))
 
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
@@ -111,14 +111,14 @@ struct PromotionStoryView: View {
     }
 
     private func setupCaption(key: Identity) -> some View {
-        let dust = CGFloat(min(1, max(0, (effectiveProgress - 0.18) / 0.10)))
+        let dust = CGFloat(min(1, max(0, (effectiveProgress - 0.27) / 0.08)))
         return ZStack(alignment: .topLeading) {
             caption(story.setup, width: readingWidth, prominent: true)
                 .mask(alignment: .leading) {
-                    Rectangle().scaleEffect(x: ease(0, 0.11), anchor: .leading)
+                    Rectangle().scaleEffect(x: ease(0, 0.08), anchor: .leading)
                 }
                 .opacity(presented ? 1 - Double(dust) : 1)
-            if let prepared, prepared.identity == key, allowed, effectiveProgress < 0.29, !failed {
+            if let prepared, prepared.identity == key, allowed, effectiveProgress < 0.37, !failed {
                 DustView(source: prepared.source, progress: dust,
                          configuration: prepared.dust,
                          onFailure: { fail($0, key) },
@@ -126,7 +126,7 @@ struct PromotionStoryView: View {
                              guard activeKey == key, allowed, !presented, !failed else { return }
                              presented = true; onEvent(context.card, .dustPresented)
                          })
-                    .opacity(effectiveProgress >= 0.18 ? 1 : 0)
+                    .opacity(effectiveProgress >= 0.27 ? 1 : 0)
             }
         }
     }
@@ -177,13 +177,13 @@ struct PromotionStoryView: View {
                 let delta = previous.duration(to: now).components
                 previous = now
                 let seconds = Double(delta.seconds) + Double(delta.attoseconds) / 1e18
-                if progress >= 0.18 && !presented {
+                if progress >= 0.27 && !presented {
                     wait += seconds
                     if wait > 0.8 { throw Failure.presentationTimedOut }
                 } else { elapsed += min(seconds, 0.05) }
                 progress = min(1, elapsed / 6)
-                if progress >= 0.80 { stage(.resolution) }
-                else if progress >= 0.39 { stage(.payoff) }
+                if progress >= 0.86 { stage(.resolution) }
+                else if progress >= 0.46 { stage(.payoff) }
             }
             progress = 1; completed = key; stage(.complete); onEvent(context.card, .completed)
         } catch is CancellationError {
