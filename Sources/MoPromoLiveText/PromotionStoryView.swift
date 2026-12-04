@@ -76,11 +76,11 @@ struct PromotionStoryView: View {
                     .clipped().offset(x: start + 84, y: top)
                     .opacity(1 - ease(0.35, 0.37))
                 caption(story.payoff, width: width - start - 84 - context.contentInsets.trailing, prominent: true)
-                    .offset(x: start + 84, y: top)
                     .mask(alignment: .leading) {
                         Rectangle().scaleEffect(x: ease(0.38, 0.44), anchor: .leading)
                     }
                     .opacity(ease(0.38, 0.41) * (1 - ease(0.72, 0.74)))
+                    .offset(x: start + 84, y: top)
                 caption(story.source, width: width - start - context.contentInsets.trailing, prominent: false)
                     .offset(x: start, y: top)
                     .opacity(ease(0.78, 0.84))
