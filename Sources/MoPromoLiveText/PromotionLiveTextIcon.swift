@@ -59,12 +59,13 @@ struct PromotionLiveTextIcon: View {
         isEnabled && visible && scenePhase == .active && !reduceMotion && !lowPower && !context.isPressed
     }
     private var dustProgress: CGFloat { CGFloat(min(1, max(0, (progress - 0.34) / 0.34))) }
+    private var settling: Double { min(1, max(0, (progress - 0.86) / 0.14)) }
 
     var body: some View {
         let key = identity
         ZStack {
             context.image.resizable().scaledToFit()
-                .opacity(progress < 1 && !failed && allowed ? 0.16 : 1)
+                .opacity(progress < 1 && !failed && allowed ? 0.16 + 0.84 * settling : 1)
             if let prepared, prepared.identity == key, progress < 1, !failed, allowed {
                 LiveTextWritingDustRenderer(
                     content: prepared.scene.swiftUIContent,
@@ -88,9 +89,14 @@ struct PromotionLiveTextIcon: View {
                         dustPresented = true
                         onEvent(context.card, .dustPresented)
                     })
-                .frame(width: context.size, height: context.size)
-                if preset == .gather { gatheringPaper }
-                if preset == .speech { speakingMark }
+                .frame(width: context.size, height: context.size).opacity(1 - settling)
+                if preset == .gather { gatheringPaper.opacity(1 - settling) }
+                if preset == .speech { speakingMark.opacity(1 - settling) }
+                if preset == .writing {
+                    Image(systemName: "pencil.line")
+                        .font(.system(size: context.size * 0.5)).foregroundStyle(context.ink)
+                        .opacity(progress > 0.68 ? (1 - settling) : 0)
+                }
             }
         }
         .frame(width: context.size, height: context.size)
