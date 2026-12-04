@@ -18,6 +18,7 @@ struct PromotionStoryArtwork: View {
             let width = geometry.size.width
             let arrival = ease(0.30, 0.58)
             let gathering = ease(0.68, 0.87)
+            let compact = ease(0.58, 0.70)
             let leave = ease(0.16, 0.30)
             let ending = 1 - ease(0.87, 1)
             ZStack {
@@ -52,18 +53,20 @@ struct PromotionStoryArtwork: View {
                 .opacity(1 - leave)
                 ForEach(0..<3) { index in
                     paper(index)
+                        .scaleEffect(1 - 0.65 * compact)
                         .rotationEffect(.degrees(Double(index - 1) * 13 * (1 - gathering)))
                         .position(
-                            x: (width + 28 + CGFloat(index * 22)) * CGFloat(1 - arrival)
+                            x: ((width + 28 + CGFloat(index * 22)) * CGFloat(1 - arrival)
                                 + (inset + 22 + CGFloat(index * 12)) * CGFloat(arrival)
-                                + CGFloat(index - 1) * 5 * CGFloat(gathering),
+                                + CGFloat(index - 1) * 5 * CGFloat(gathering)) * CGFloat(1 - compact)
+                                + (inset + 12 + CGFloat(index - 1) * 3) * CGFloat(compact),
                             y: 58 + CGFloat(index % 2 == 0 ? -3 : 5) * CGFloat(1 - gathering))
                         .opacity(arrival * ending)
                 }
                 RoundedRectangle(cornerRadius: 4)
                     .stroke(ink.opacity(0.6), lineWidth: 1.4)
-                    .frame(width: 65, height: 37)
-                    .position(x: inset + 34, y: 57)
+                    .frame(width: 65 - 41 * compact, height: 37 - 13 * compact)
+                    .position(x: inset + 34 - CGFloat(22 * compact), y: 57)
                     .opacity(gathering * ending)
                 if motif == .speakingUp {
                     Image(systemName: "bubble.left.fill")
@@ -74,7 +77,8 @@ struct PromotionStoryArtwork: View {
                                 ForEach(0..<3) { _ in Circle().fill(ink).frame(width: 2, height: 2) }
                             }
                         }
-                        .position(x: inset + 39, y: 53)
+                        .scaleEffect(1 - 0.5 * compact)
+                        .position(x: inset + 39 - CGFloat(27 * compact), y: 53)
                         .opacity(arrival * ending)
                 }
             }
