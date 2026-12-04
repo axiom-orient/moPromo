@@ -9,7 +9,7 @@ Swift 6 · iOS 17+ · macOS 14+. The optional motion product uses pinned LiveTex
 ```swift
 .package(
     url: "https://github.com/axiom-orient/moPromo.git",
-    exact: "0.6.0"
+    exact: "0.6.1"
 )
 ```
 
@@ -23,7 +23,7 @@ Link these products in the UI/composition target for the example below:
 
 Keep only the Foundation-only `MoPromo` product in a domain target that needs catalog values. `MoPromoExamples` is optional branded preview material; it is not required for production.
 
-For source-bound full-banner stories or writing/dust inside an icon, link the optional `MoPromoLiveText` product and supply its creative or icon renderer. Copy and destination actions stay available throughout playback. See [motion, lifetime and qualification](docs/MOTION.md). LiveText retains its separate copyright and use conditions.
+For source-bound full-banner stories with distinct props, caption ink reveal and actual text dust, or semantic writing/dust inside an icon, link the optional `MoPromoLiveText` product and supply its creative or icon renderer. Copy and destination actions stay available throughout playback. See [motion, lifetime and qualification](docs/MOTION.md). LiveText retains its separate copyright and use conditions.
 
 ## Receive and show one card
 

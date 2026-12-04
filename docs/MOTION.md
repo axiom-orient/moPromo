@@ -5,7 +5,7 @@ provides both the existing icon adapter and a full-creative native story rendere
 It pins LiveText source `ff4a269047355ec926a06aad7e166ed5f1915659`, matching Sumday's
 existing resolved source; it does not copy/relicense the LiveText engine.
 
-## Full creative — 0.6.0
+## Full creative — 0.6.1
 
 `PromotionPlacement.creativeRenderer` accepts a passive presentation renderer for
 the whole card. The SDK continues to own the immutable card, main open button,
@@ -14,10 +14,23 @@ The renderer cannot replace the destination, emit clicks, cover the information
 action or create a second ad selection/transport owner.
 
 `PromotionStories.renderer(story:onEvent:onStage:)` provides a six-second sequence
-of setup, payoff and resolution. It separates a68pt clipped prop lane from a fixed reading lane, fades between
-setup/payoff captions and then leaves the original
-complete copy and verified icon. The accent uses semantic LiveText strokes and
-actual Metal Dust; the complete creative is not a video or GIF.
+of setup, payoff and resolution. A clipped68×54pt prop lane is separate from the
+reading lane (197×54pt at341pt card width). Each motif has its own props: an empty
+tray and pinned document board, a photo fan becoming a photo/text page, or a
+waiting speech bubble becoming a voice waveform. The page motif has no question
+mark or character. The14pt brand icon, product name, disclosure and independent
+44pt information target remain fixed in the reserved header.
+
+Setup/payoff copy uses a native left-to-right ink reveal. This is a reveal mask,
+not semantic Hangul handwriting. The actual styled setup caption is rendered once
+per content/width/ink identity using ImageRenderer and supplied to Metal DustKit;
+the effect disperses the words themselves, not an unrelated decorative glyph.
+The256-particle effect travels8pt, scale is at most2, and its complete reading
+plane is clipped away from the props and information action. The payoff mask is
+applied before positioning the caption, preserving the whole sentence. After
+playback, all props disappear and the complete source copy remains. The optional
+icon-only adapter below still uses semantic LiveText strokes. No video/GIF is
+required by the native creative.
 
 The consumer selects a finite motif (`paperReunion`, `pageAssembly`, `speakingUp`).
 `PromotionStory(copy:breakAfter:motif:)` splits the actual published copy at the
@@ -45,9 +58,31 @@ Store/install success is claimed. Earlier failed/zero-test evidence is retained.
 Quantitative hitch/energy, system setting toggles and macOS runtime are NOT_RUN.
 No QuickTime, auth/purchase/recovery/deletion or app release was performed.
 
-References used for the revision: Apple HIG layout/typography, Material fade-through,
+References used for the earlier grid revision: Apple HIG layout/typography, Material fade-through,
 Airbnb Lottie reduced-motion handling and Google's six-second storytelling guidance.
 These informed the design; they do not certify taste or performance.
+
+## Distinct-story physical qualification — 2026-12-05
+
+The three actual Korean Sumday placements were captured separately on Aiden
+iPhone15/iOS27.2.1 with the real public catalog and a UUID-isolated existing test
+store. Final product source964581b was compiled in the real consumer and
+DistinctStoriesRepaired.xcresult passed1/1: all three setups/payoffs/completions,
+actual Metal dust presentation,341×88pt cards,393pt portrait viewport and normal
+original-store launch at the end. Visual inspection of the native crops confirmed
+readable separate captions and props, without the old question mark/character.
+
+The first same-task UI execution also passed its event assertions, but visual
+inspection rejected it: the payoff mask followed the caption offset and cut the
+words, and the Caseboard captures were landscape. The product fix applies the
+mask before positioning. The driver now asserts the portrait width per campaign;
+only the affected three-ad capture was rerun. Both raw results are retained.
+Static screenshots establish layout and sequence, not continuous fluidity/FPS or
+energy. The report GIFs merely join those screenshots. Existing click/information
+code and their earlier physical evidence are reused; neither path was repeated.
+No catalog/history mutation, QuickTime, auth/purchase/recovery/deletion, app upload,
+App Store review or release was performed. macOS runtime and system motion/power
+setting toggles were not exercised in this revision.
 
 ## Consumer API
 
