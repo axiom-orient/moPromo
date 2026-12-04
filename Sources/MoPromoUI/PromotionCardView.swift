@@ -45,6 +45,9 @@ public struct PromotionCardView: View {
     private let presentation: Presentation
     private let sourceIcon: Image?
     private let sourceArtwork: Image?
+    private let layoutPolicy: PromotionLayoutPolicy
+    private let iconRenderer: PromotionIconRenderer?
+    private let onRenderingFailure: (any Error) -> Void
     @State private var interaction: Interaction?
     private var card: PromotionCard { interaction?.card ?? sourceCard }
     private var icon: Image? { interaction.map(\.icon) ?? sourceIcon }
@@ -57,11 +60,16 @@ public struct PromotionCardView: View {
     }
 
     public init(card: PromotionCard, language: String, style: Style,
-                presentation: Presentation, icon: Image? = nil, artwork: Image? = nil) {
+                presentation: Presentation, icon: Image? = nil, artwork: Image? = nil,
+                layoutPolicy: PromotionLayoutPolicy = .catalog,
+                iconRenderer: PromotionIconRenderer? = nil,
+                onRenderingFailure: @escaping (any Error) -> Void = { _ in }) {
         self.sourceCard = card
         self.language = Locale(identifier: language).language.languageCode?.identifier ?? "en"
         self.style = style
         self.presentation = presentation; self.sourceIcon = icon; self.sourceArtwork = artwork
+        self.layoutPolicy = layoutPolicy; self.iconRenderer = iconRenderer
+        self.onRenderingFailure = onRenderingFailure
     }
 
     public var body: some View {
@@ -108,7 +116,7 @@ public struct PromotionCardView: View {
     }
 
     @ViewBuilder private var creative: some View {
-        switch card.layout {
+        switch layoutPolicy == .compact ? .compact : card.layout {
         case .compact:
             HStack(alignment: .center, spacing: 12) {
                 appIcon(size: 42)
@@ -174,9 +182,18 @@ public struct PromotionCardView: View {
 
     @ViewBuilder private func appIcon(size: CGFloat) -> some View {
         if let icon {
-            icon.resizable().scaledToFit().frame(width: size, height: size)
-                .clipShape(RoundedRectangle(cornerRadius: size * 0.23))
-                .accessibilityHidden(true)
+            Group {
+                if let iconRenderer {
+                    iconRenderer.view(.init(card: card, image: icon, size: size, ink: style.ink,
+                                            isPressed: interaction != nil, failure: onRenderingFailure))
+                } else {
+                    icon.resizable().scaledToFit()
+                }
+            }
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.23))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 

@@ -1,0 +1,93 @@
+# Optional native promotion motion
+
+`MoPromoUI` remains static by default. The optional `MoPromoLiveText` product
+adds local LiveText writing and DustKit rendering inside the existing icon bounds.
+It pins LiveText source `ff4a269047355ec926a06aad7e166ed5f1915659`, matching Sumday's
+existing resolved source; it does not copy/relicense the LiveText engine.
+
+## Consumer API
+
+Import `MoPromoLiveText` and pass `PromotionLiveText.iconRenderer(preset:onEvent:)`
+to `PromotionPlacement.iconRenderer`. The consumer selects `.gather`, `.writing`
+or `.speech` for its own approved advertisements; returning nil keeps the icon
+static. There are no customer app IDs or advertising copy in the package.
+
+`PromotionPlacement.layoutPolicy` defaults to `.catalog`. `.compact` uses the
+existing compact composition independently of the campaign's larger editorial or
+visual layout. The original immutable card is still used for admission/open/info
+and metrics. All previous initializers remain source-compatible through defaults.
+
+```swift
+PromotionPlacement(configuration: configuration, style: style,
+    layoutPolicy: .compact,
+    iconRenderer: PromotionLiveText.iconRenderer(preset: chooseApprovedScene),
+    about: showInformation, onFailure: reportFailure) { advertisement in
+    advertisement
+}
+```
+
+The current v4 catalog, campaigns, hashes, assets, schedules and history remain
+under their original owners. The renderer downloads no executable scene or extra
+asset and makes no AI, microphone, install-probe or analytics request. Publishing
+copy alone cannot enable motion in an older installed app.
+
+## Scene and lifetime
+
+The ordinary copy, product name, disclosure and destination action are available
+from the first frame. Only the existing icon's local visual changes: a small glyph
+is written by `LiveTextWritingDustRenderer`, dispersed by actual DustKit, followed
+by gathered paper props or a speaking mark. The complete verified brand icon
+remains the final/static state. The gentle1.4-second timeline is a design value,
+not a measured optimal duration or FPS claim.
+
+Preparation is keyed by actual visual content/size/style rather than catalog
+renewal. A stable visible creative attempts playback once. A press, scroll exit,
+background transition, Reduce Motion or Low Power mode cancels the visual work;
+it never opens, re-admits or changes an advertisement. Static rendering and the
+same open/info actions remain. Decorative layers have no hit testing and no
+independent accessibility nodes. The original complete label remains authoritative.
+
+The viewport probe observes geometry and clips against the actual UIWindow and
+clipping ancestors. It uses no polling/display link. GPU/update work is admitted
+only while at least70% of the icon is visible in an active scene, with neither
+Reduce Motion nor Low Power enabled. Existing layout is not replaced with a
+full-screen/large-parallax animation. iOS17 and later uses the native adapter;
+macOS keeps the valid static icon without claiming native Dust support.
+
+## Rendering failure and instrumentation
+
+The selected static creative remains valid if its optional effect cannot render.
+Preparation, snapshot, Metal and bounded presentation timeout failures call the
+original failure callback; there is no silent success or automatic retry. The
+optional `onEvent` reports fixed local milestones (`prepared`, `started`,
+`dustPresented`, `completed`, `skipped`, `failed`) only to the supplied observer.
+These are rendering observations, not ad clicks or OS-open receipts. Existing
+`ad_click/ad_open/ad_info` meanings and consent gates are unchanged.
+
+Dust uses a256-particle cap in the small icon, source scale at most2 and10pt
+travel, clipped to the existing icon bounds. Its canonical terminal source is
+prepared once per visual revision. No per-frame rasterization, server request,
+permanent playback store or second app Store is introduced.
+
+## Sumday size and qualification boundary
+
+Existing iPhone15 evidence places Caseboard at341×88pt, icon42×42, body232.3×38
+and information target44×44 in a393×852 viewport. Sumday uses the existing26pt
+outer inset,12pt compact inset and unchanged semantic fonts. It opts only the main
+placement into compact motion. The timeline keeps its previous composition.
+88pt is the compact minimum, not permission to clip longer localized text or
+force every supported Dynamic Type size into two lines.
+
+Sumday's opt-in Debug qualification uses its existing UUID-isolated promotion
+store, actual live catalog/assets and the real renderer. A393pt qualification
+container tests the341pt banner on the one approved larger simulator. It requires
+actual Metal `dustPresented`, completion,341×88 bounds,44pt info independence
+and the reduced-motion static equivalent. This is not evidence of physical iPhone
+frame quality; native performance/energy claims require their own real measurement.
+No auth, purchase, recovery, deletion or app release is part of this qualification.
+
+## Sources
+
+[Apple Motion](https://developer.apple.com/design/human-interface-guidelines/motion),
+[Reduce Motion](https://developer.apple.com/documentation/swiftui/environmentvalues/accessibilityreducemotion).
+LiveText's copyright/use conditions remain separate from the SDK adapter license.

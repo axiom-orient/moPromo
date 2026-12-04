@@ -17,6 +17,8 @@ public struct PromotionPlacement<Content: View>: View {
     private let isEnabled: Bool
     private let style: PromotionCardView.Style
     private let placement: PromotionEvent.Placement
+    private let layoutPolicy: PromotionLayoutPolicy
+    private let iconRenderer: PromotionIconRenderer?
     private let about: (PromotionCard) -> Void
     private let onFailure: (any Error) -> Void
     private let onEvent: (PromotionEvent) -> Void
@@ -25,12 +27,14 @@ public struct PromotionPlacement<Content: View>: View {
     public init(configuration: PromotionConfiguration, isEnabled: Bool = true,
                 style: PromotionCardView.Style = .standard,
                 placement: PromotionEvent.Placement = .other,
+                layoutPolicy: PromotionLayoutPolicy = .catalog, iconRenderer: PromotionIconRenderer? = nil,
                 about: @escaping (PromotionCard) -> Void,
                 onFailure: @escaping (any Error) -> Void,
                 onEvent: @escaping (PromotionEvent) -> Void = { _ in },
                 @ViewBuilder content: @escaping (PromotionAdvertisement?) -> Content) {
         self.configuration = configuration; self.isEnabled = isEnabled; self.style = style
         self.placement = placement; self.about = about; self.onFailure = onFailure
+        self.layoutPolicy = layoutPolicy; self.iconRenderer = iconRenderer
         self.onEvent = onEvent; self.content = content
     }
 
@@ -50,7 +54,8 @@ public struct PromotionPlacement<Content: View>: View {
         guard let card else { return nil }
         return PromotionAdvertisement(card: card, host: configuration.host,
             placement: placement, client: client, imageCache: imageCache, language: locale.identifier,
-            style: style, about: about, onFailure: onFailure, onEvent: onEvent,
+            style: style, layoutPolicy: layoutPolicy, iconRenderer: iconRenderer,
+            about: about, onFailure: onFailure, onEvent: onEvent,
             permitsOpening: permitsOpening)
     }
     private var client: PromotionFeedClient {
@@ -131,6 +136,8 @@ public struct PromotionAdvertisement: View {
     fileprivate let imageCache: PromotionImageCache
     fileprivate let language: String
     fileprivate let style: PromotionCardView.Style
+    fileprivate let layoutPolicy: PromotionLayoutPolicy
+    fileprivate let iconRenderer: PromotionIconRenderer?
     fileprivate let about: (PromotionCard) -> Void
     fileprivate let onFailure: (any Error) -> Void
     fileprivate let onEvent: (PromotionEvent) -> Void
@@ -145,13 +152,15 @@ public struct PromotionAdvertisement: View {
     fileprivate init(card: PromotionCard, host: PromotionAppID,
                      placement: PromotionEvent.Placement, client: PromotionFeedClient,
                      imageCache: PromotionImageCache, language: String,
-                     style: PromotionCardView.Style, about: @escaping (PromotionCard) -> Void,
+                     style: PromotionCardView.Style, layoutPolicy: PromotionLayoutPolicy, iconRenderer: PromotionIconRenderer?,
+                     about: @escaping (PromotionCard) -> Void,
                      onFailure: @escaping (any Error) -> Void,
                      onEvent: @escaping (PromotionEvent) -> Void,
                      permitsOpening: @escaping @MainActor (PromotionCard) -> Bool) {
         self.card = card; self.host = host; self.placement = placement
         self.client = client; self.imageCache = imageCache
         self.language = language; self.style = style
+        self.layoutPolicy = layoutPolicy; self.iconRenderer = iconRenderer
         self.about = about; self.onFailure = onFailure; self.onEvent = onEvent
         self.permitsOpening = permitsOpening
     }
@@ -160,7 +169,8 @@ public struct PromotionAdvertisement: View {
         PromotionCardView(card: card, language: language, style: style,
                           presentation: .advertisement(open: open, about: showInformation),
                           icon: artwork.flatMap { $0.asset == card.icon ? $0.image : nil },
-                          artwork: creative.flatMap { $0.asset == card.artwork ? $0.image : nil })
+                          artwork: creative.flatMap { $0.asset == card.artwork ? $0.image : nil },
+                          layoutPolicy: layoutPolicy, iconRenderer: iconRenderer, onRenderingFailure: onFailure)
             .task(id: card.icon) { await receiveArtwork() }
             .task(id: card.artwork) { await receiveCreative() }
     }
