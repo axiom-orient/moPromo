@@ -7,7 +7,7 @@ existing resolved source; it does not copy/relicense the LiveText engine.
 
 ## Consumer API
 
-Import `MoPromoLiveText` and pass `PromotionLiveText.iconRenderer(preset:onEvent:)`
+Import `MoPromoLiveText` and pass `PromotionLiveText.iconRenderer(isEnabled:preset:onEvent:)`
 to `PromotionPlacement.iconRenderer`. The consumer selects `.gather`, `.writing`
 or `.speech` for its own approved advertisements; returning nil keeps the icon
 static. There are no customer app IDs or advertising copy in the package.
@@ -82,9 +82,36 @@ Sumday's opt-in Debug qualification uses its existing UUID-isolated promotion
 store, actual live catalog/assets and the real renderer. A393pt qualification
 container tests the341pt banner on the one approved larger simulator. It requires
 actual Metal `dustPresented`, completion,341×88 bounds,44pt info independence
-and the reduced-motion static equivalent. This is not evidence of physical iPhone
+and host-disabled static rendering. System Reduce Motion and Low Power gates are
+present in source; those system settings were not toggled during qualification.
+This is not evidence of physical iPhone
 frame quality; native performance/energy claims require their own real measurement.
 No auth, purchase, recovery, deletion or app release is part of this qualification.
+
+## Native qualification — 2026-12-04
+
+Sumday's remote SDK source `4de0237bcf096ca7e89f294ad7f29769c11171bd` compiled
+and ran on the existing iOS26.5 iPhone17 Pro Max simulator. The one bounded UI
+case passed: semantic writing preparation/start, actual Metal `dustPresented`,
+completion,341×88pt card,42×42pt icon, two-line copy,44×44pt information action,
+information open/outside-dismiss, and a relaunch with host motion disabled that
+reported `skipped` without `started` or `dustPresented`. It used the live catalog
+and verified artwork in an existing UUID-isolated test-store path.
+The current `MoPromoLiveText` target also passed the host's scoped macOS SwiftPM
+compile; macOS static behavior was not exercised interactively.
+
+The original preparation failure was the pinned layout's default72pt magazine
+minimum in a42pt icon. The adapter now supplies `mediaGap:0` and the actual icon
+size as `minimumTextWidth`. No LiveText engine source was changed. Earlier raw
+failures remain preserved; a system popover's outside-dismiss fixed the later
+test-only cancel-button selector failure. The final result is
+`MotionFinal.xcresult` under the host's preserved `sumday-ad-native-motion-20261204`
+artifacts, with unmodified PNGs, trace, geometry and previous recording frames.
+
+The qualification did not repeat outgoing URL, auth, purchase, recovery or deletion
+paths. Destination selection and click event code are unchanged; previous verified
+opening evidence remains separate. Physical iPhone playback, frame rate, energy,
+scroll interruption and each preset's live playback were not measured by this case.
 
 ## Sources
 

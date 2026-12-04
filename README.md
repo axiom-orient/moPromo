@@ -2,14 +2,14 @@
 
 One small native ad card, supplied by a public HTTPS JSON catalog. Promote your own apps or approved partners with a web, Universal Link or App Store destination. No advertising network SDK, account, device identifier or impression collection is included. Interaction events are opt-in and are not sent by default.
 
-Swift 6 · iOS 17+ · macOS 14+ · no external package dependencies.
+Swift 6 · iOS 17+ · macOS 14+. The optional motion product uses pinned LiveText packages; the static products do not link that renderer.
 
 ## Add the package
 
 ```swift
 .package(
     url: "https://github.com/axiom-orient/moPromo.git",
-    exact: "0.4.0"
+    exact: "0.5.0"
 )
 ```
 
@@ -22,6 +22,8 @@ Link these products in the UI/composition target for the example below:
 ```
 
 Keep only the Foundation-only `MoPromo` product in a domain target that needs catalog values. `MoPromoExamples` is optional branded preview material; it is not required for production.
+
+For local writing/dust motion inside the existing icon, link the optional `MoPromoLiveText` product and supply its renderer. Copy and destination actions stay available throughout playback. See [motion, lifetime and qualification](docs/MOTION.md). LiveText retains its separate copyright and use conditions.
 
 ## Receive and show one card
 
