@@ -151,7 +151,7 @@ struct PromotionLiveTextIcon: View {
                                    revealMode: .handwriting(faceID: face.id)))
         let scene = try InlineLiveTextScene(
             document: InlineDocument(atoms: [.text(atom)]), assets: InlineEmptyAssetGeometryProvider(),
-            configuration: InlineLiveTextLayoutConfiguration(width: context.size),
+            configuration: InlineLiveTextLayoutConfiguration(width: context.size, layoutStyle: .inline),
             preparation: InlinePreparation(writingFaceStore: InlineWritingFaceStore(faces: [face])),
             foregroundColor: context.ink)
         return try Preparation(identity: key, scene: scene,
