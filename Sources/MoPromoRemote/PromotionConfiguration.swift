@@ -1,6 +1,6 @@
 #if !os(Linux)
 import Foundation
-import AppPromotion
+import MoPromo
 
 /// Opt-in to an operator-managed v3 catalog. The operator approves its ads and HTTPS destinations.
 public struct PromotionConfiguration: Equatable, Sendable {

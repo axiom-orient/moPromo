@@ -1,4 +1,4 @@
-import AppPromotion
+import MoPromo
 import Foundation
 
 /// Optional first-party examples, not identifiers required by the reusable SDK.

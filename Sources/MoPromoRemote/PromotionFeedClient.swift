@@ -1,7 +1,7 @@
 #if !os(Linux)
 import Foundation
 import CryptoKit
-import AppPromotion
+import MoPromo
 
 /// A successfully read catalog and its in-memory freshness lease; never a persistent ad cache.
 public struct PromotionFeed: Sendable {
@@ -71,7 +71,7 @@ public struct PromotionFeedClient: Sendable {
         request.httpMethod = "GET"
         request.setValue(contentType, forHTTPHeaderField: "Accept")
         request.setValue("*", forHTTPHeaderField: "Accept-Language")
-        request.setValue("AppPromotion/0.1", forHTTPHeaderField: "User-Agent")
+        request.setValue("MoPromo/0.1", forHTTPHeaderField: "User-Agent")
         request.setValue("no-cache, no-store", forHTTPHeaderField: "Cache-Control")
         let (bytes, response) = try await session.bytes(for: request, delegate: RejectRedirects())
         guard let http = response as? HTTPURLResponse else { throw PromotionRemoteError.invalidResponse }
