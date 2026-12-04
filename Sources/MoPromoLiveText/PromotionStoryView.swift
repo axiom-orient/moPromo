@@ -170,8 +170,8 @@ struct PromotionStoryView: View {
             onEvent(context.card, .prepared)
             try Task.checkCancellation()
             guard identity == key, allowed else { return }
-            progress = 0; writing = .zero; stage(.setup)
-            onEvent(context.card, .started)
+            progress = 0; writing = .zero
+            onEvent(context.card, .started); stage(.setup)
             let clock = ContinuousClock()
             var previous = clock.now
             var elapsed: Double = 0
