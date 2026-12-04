@@ -103,6 +103,7 @@ struct PromotionStoryView: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
+        .onDisappear { activeKey = nil }
         .task(id: Activity(identity: key, allowed: allowed)) { await play(key) }
     }
 
@@ -159,6 +160,7 @@ struct PromotionStoryView: View {
     }
 
     private func play(_ key: Identity) async {
+        guard !Task.isCancelled else { return }
         activeKey = key
         guard allowed else {
             progress = 1; stage(.still)
@@ -197,7 +199,7 @@ struct PromotionStoryView: View {
             }
             progress = 1; completed = key; stage(.complete); onEvent(context.card, .completed)
         } catch is CancellationError {
-            if activeKey == key { progress = 1; stage(.still) }
+            if activeKey == key { progress = 1 }
         } catch { fail(error, key) }
     }
 
