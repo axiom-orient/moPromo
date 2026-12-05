@@ -96,7 +96,7 @@ struct PromotionStoryView: View {
                         .offset(x: start, y: top)
                 }
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
             .clipped().allowsHitTesting(false).accessibilityHidden(true)
             .onChange(of: width, initial: true) { _, value in
                 readingWidth = max(1, value - start - 84 - context.contentInsets.trailing)
