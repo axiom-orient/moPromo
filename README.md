@@ -9,7 +9,7 @@ Swift 6 · iOS 17+ · macOS 14+. The optional motion product uses pinned LiveTex
 ```swift
 .package(
     url: "https://github.com/axiom-orient/moPromo.git",
-    exact: "0.8.0"
+    exact: "0.8.1"
 )
 ```
 
@@ -141,7 +141,7 @@ The optional browser integration is documented in [Web/README.md](Web/README.md)
 
 Library code is MIT; see [LICENSE](LICENSE). Optional app icons and brand names are excluded; see [NOTICE](NOTICE.md).
 
-Published version0.8.0 includes operator-selected poster/writing/scene formats and the canonical LiveText writing adapter. It retains the existing pressed-card/destination protection. Real iPhone15 capture qualification and its limits are recorded in [MOTION](docs/MOTION.md); earlier package and interaction checks remain in [RENEWAL](docs/RENEWAL.md). Each host app owns its integration and production acceptance.
+Published version0.8.1 includes operator-selected poster/writing/scene formats and the canonical LiveText writing adapter. It retains the existing pressed-card/destination protection. Real iPhone15 capture qualification and its limits are recorded in [MOTION](docs/MOTION.md); earlier package and interaction checks remain in [RENEWAL](docs/RENEWAL.md). Each host app owns its integration and production acceptance.
 
 ### 운영 요약
 

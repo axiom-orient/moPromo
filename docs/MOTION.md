@@ -391,3 +391,15 @@ adds a disabled generic three-format v4 example and enforces scene motif/dialogu
 requirements in the public JSON schema. It does not change runtime files or the
 owner's LiveText rights. Existing production snapshot12 campaigns and metadata-free
 v4 payloads remain schema-valid; incomplete scene inputs are rejected.
+
+## 0.8.1 authoring patch
+
+This patch publishes the corrected installation/integration guidance, disabled
+three-preset v4 example and conditional scene schema requirements. Runtime
+`Sources`, `Package.swift`, SDK license/notice and the pinned LiveText revision
+are identical to0.8.0. The existing real iPhone15 qualification therefore remains
+the runtime evidence; no app/device/IAP/auth/recovery/deletion check is repeated.
+The focused schema qualification accepts the existing12-campaign production
+snapshot, all3 example formats and metadata-free v4, while rejecting missing
+scene motif/dialogue, an incomplete second locale and missing closing copy.
+LiveText rights and the owner's undecided external permission terms are unchanged.
