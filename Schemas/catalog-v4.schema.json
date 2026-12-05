@@ -219,7 +219,47 @@
           "additionalProperties": false
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "preset": {
+                "const": "scene"
+              }
+            },
+            "required": [
+              "preset"
+            ]
+          },
+          "then": {
+            "required": [
+              "motif"
+            ],
+            "properties": {
+              "copy": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/sceneCreativeCopy"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sceneCreativeCopy": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/creativeCopy"
+        },
+        {
+          "required": [
+            "setup",
+            "payoff",
+            "closing"
+          ]
+        }
+      ]
     }
   }
 }

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 4,
+  "revision": "creator-example-01",
+  "enabled": false,
+  "validUntil": "2030-02-01T00:00:00Z",
+  "campaigns": [
+    {
+      "id": "notes-to-sketch-01",
+      "host": "notes",
+      "target": "sketch",
+      "startsAt": "2030-01-01T00:00:00Z",
+      "endsAt": "2030-01-15T00:00:00Z",
+      "title": {
+        "ko": "그림 예시",
+        "en": "Sketch example"
+      },
+      "description": {
+        "ko": "아이디어를 그림으로 남겨요.",
+        "en": "An illustrative catalog example."
+      },
+      "destination": "https://example.com/sketch",
+      "creative": {
+        "preset": "poster",
+        "copy": {
+          "ko": {
+            "closing": "한 줄로 남기는 상상."
+          }
+        }
+      }
+    },
+    {
+      "id": "notes-to-pages-01",
+      "host": "notes",
+      "target": "pages",
+      "startsAt": "2030-01-01T00:00:00Z",
+      "endsAt": "2030-01-15T00:00:00Z",
+      "title": {
+        "ko": "페이지 예시",
+        "en": "Pages example"
+      },
+      "description": {
+        "ko": "글과 사진을 한 장으로 남겨요.",
+        "en": "An illustrative catalog example."
+      },
+      "destination": "https://example.com/pages",
+      "creative": {
+        "preset": "writing",
+        "copy": {
+          "ko": {
+            "closing": "오늘을 한 장에."
+          }
+        }
+      }
+    },
+    {
+      "id": "notes-to-boards-01",
+      "host": "notes",
+      "target": "boards",
+      "startsAt": "2030-01-01T00:00:00Z",
+      "endsAt": "2030-01-15T00:00:00Z",
+      "title": {
+        "ko": "보드 예시",
+        "en": "Boards example"
+      },
+      "description": {
+        "ko": "흩어진 자료를 한곳에 모아요.",
+        "en": "An illustrative catalog example."
+      },
+      "destination": "https://example.com/boards",
+      "creative": {
+        "preset": "scene",
+        "copy": {
+          "ko": {
+            "closing": "자료가 모이면 보인다.",
+            "setup": "자료는 어디 갔을까?",
+            "payoff": "한곳에 모여 있었네."
+          }
+        },
+        "motif": "paperReunion"
+      }
+    }
+  ]
+}

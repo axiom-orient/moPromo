@@ -367,3 +367,27 @@ Evidence root is the host's preserved `sumday-creator-presets-20261205` director
 No physical iPhone retest, FPS/energy measurement, auth/IAP/recovery/deletion,
 QuickTime, App Store upload/review/release occurred. Native products were compiled
 before the documentation-only publication commit; their source tree is identical.
+
+## Physical continuous-motion follow-up — 2026-12-05
+
+The same0.8.0 runtime ran on Aiden iPhone15/iOS27.2.1 using the actual operator
+catalog. `Continuous.xcresult` passed1/1, returned to the original store and
+retained a203.261667s XCTest recording after the plan's capture-lifetime option
+was corrected. Seventeen actual intermediate-writing frames and source video
+segments show writing, settled reading, Dust/props/dialogue/closing and automatic
+writing→scene→poster replacement. No disruptive text loss, reverse progress,
+clipping or text/prop/info overlap was observed in those reviewed segments.
+Native GPU FPS/energy and population reading/comedy effectiveness were not measured.
+
+The report provides original-speed4.5s/14s/3.4s/2.9s segments. VFR held frames
+were repeated for a compatible web container before exact timeline trimming;
+there is no interpolated motion or speed change. The container's60fps is not
+a native GPU measurement. Original recording/xcresult and timing/extraction
+receipts remain in the host's preserved `sumday-creator-motion-20261205` folder.
+No SDK runtime fix, QuickTime, server mutation or App Store release occurred.
+
+The authoring follow-up corrects the install pin to the already published0.8.0,
+adds a disabled generic three-format v4 example and enforces scene motif/dialogue
+requirements in the public JSON schema. It does not change runtime files or the
+owner's LiveText rights. Existing production snapshot12 campaigns and metadata-free
+v4 payloads remain schema-valid; incomplete scene inputs are rejected.

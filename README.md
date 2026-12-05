@@ -9,7 +9,7 @@ Swift 6 · iOS 17+ · macOS 14+. The optional motion product uses pinned LiveTex
 ```swift
 .package(
     url: "https://github.com/axiom-orient/moPromo.git",
-    exact: "0.7.0"
+    exact: "0.8.0"
 )
 ```
 
@@ -141,7 +141,7 @@ The optional browser integration is documented in [Web/README.md](Web/README.md)
 
 Library code is MIT; see [LICENSE](LICENSE). Optional app icons and brand names are excluded; see [NOTICE](NOTICE.md).
 
-Version 0.3.1 preserves the pressed creative and destination through a catalog rotation. Package and isolated native interaction checks are recorded in [RENEWAL](docs/RENEWAL.md). Host apps own their integration and production acceptance evidence.
+Published version0.8.0 includes operator-selected poster/writing/scene formats and the canonical LiveText writing adapter. It retains the existing pressed-card/destination protection. Real iPhone15 capture qualification and its limits are recorded in [MOTION](docs/MOTION.md); earlier package and interaction checks remain in [RENEWAL](docs/RENEWAL.md). Each host app owns its integration and production acceptance.
 
 ### 운영 요약
 
@@ -156,3 +156,41 @@ their existing renderer and all open/info/history contracts. The operator's
 2–3 featured options never overwrite a saved stable preset ID. See the
 [motion contract](docs/MOTION.md#creator-presets--080) and
 [creative wire format](docs/CATALOG.md#optional-creative-presets).
+
+### Connect the operator presets
+
+Link `.product(name: "MoPromoLiveText", package: "mopromo")` in the UI target
+and import `MoPromoLiveText`. Keep the existing `promotion` configuration,
+visibility gate, style, information/report and error callbacks. Its approved URL
+must serve v4 to use operator-authored creative metadata. In the earlier
+`HomeScreen` body, the placement becomes:
+
+```swift
+PromotionPlacement(
+    configuration: promotion,
+    placement: .home,
+    layoutPolicy: .compact,
+    creativeRenderer: PromotionStories.renderer(story: { _, _ in nil }),
+    about: showAdInformation,
+    onFailure: recordFailure
+) { advertisement in
+    VStack(spacing: 16) {
+        Text("Your existing screen content")
+        if let advertisement { advertisement }
+    }
+    .padding()
+}
+```
+
+The nil closure means older advertisements keep the original static catalog
+composition. If your app already supplies source-bound stories, retain that
+closure instead. The operator's selected preset comes from `card.creative`;
+no consumer picker, local preset copy or second selection engine is needed.
+
+The [disabled v4 example](Hosting/public/v4/catalog.example.json) contains all
+three formats with reserved URLs and future dates. It is documentation, not a
+live campaign. The schema now requires scene motifs and both dialogue roles
+in every supplied language, matching the existing runtime requirement.
+
+The SDK adapter's MIT license and LiveText ownership are separate. This update
+does not change LiveText rights or establish new permission terms.

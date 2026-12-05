@@ -151,3 +151,12 @@ the selected locale's creative entry, otherwise the original catalogue content.
 Recommendations are operator-state metadata, separate from this wire object.
 Changing their order/membership never replaces a saved preset. Missing creative
 keeps existing advertisements and their consumer rendering unchanged.
+
+The published v4 schema also requires the scene motif and both dialogue roles
+for every provided locale. This closes a schema-validation gap; the native
+decoder already enforced those fields. JSON Schema string lengths count code
+points, while native copy admission counts Swift graphemes. The schema is a
+structural producer check, not a replacement for runtime admission or the
+publication owner's normalized repetition checks. The disabled
+[v4 authoring example](../Hosting/public/v4/catalog.example.json) exercises
+poster/writing/scene without changing any live catalog.
