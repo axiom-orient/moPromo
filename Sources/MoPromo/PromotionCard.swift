@@ -111,16 +111,17 @@ public struct PromotionCard: Equatable, Sendable, Identifiable {
 
     public let artwork: PromotionAsset?
     public let layout: PromotionLayout
+    public let creative: PromotionCreative?
     /// Immutable catalog identity; nil for preview or manually constructed cards.
     public let catalogRevision: PromotionCatalogRevision?
 
     public init(id: String, target: PromotionAppID, title: String, description: String,
                 destination: PromotionDestination?, icon: PromotionAsset? = nil,
                 artwork: PromotionAsset? = nil, layout: PromotionLayout = .compact,
-                catalogRevision: PromotionCatalogRevision? = nil) {
+                catalogRevision: PromotionCatalogRevision? = nil, creative: PromotionCreative? = nil) {
         self.id = id; self.target = target; self.title = title; self.description = description
         self.destination = destination; self.icon = icon; self.artwork = artwork; self.layout = layout
-        self.catalogRevision = catalogRevision
+        self.catalogRevision = catalogRevision; self.creative = creative
     }
 
     public static func read(_ data: Data, host: PromotionAppID, targets: [PromotionTarget],

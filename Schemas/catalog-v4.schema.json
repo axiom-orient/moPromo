@@ -116,6 +116,9 @@
             "editorial",
             "visual"
           ]
+        },
+        "creative": {
+          "$ref": "#/$defs/creative"
         }
       }
     },
@@ -153,6 +156,70 @@
           "pattern": "^[0-9a-f]{64}$"
         }
       }
+    },
+    "creativeCopy": {
+      "type": "object",
+      "properties": {
+        "setup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 28
+        },
+        "payoff": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 28
+        },
+        "closing": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        }
+      },
+      "required": [
+        "closing"
+      ],
+      "additionalProperties": false
+    },
+    "creative": {
+      "type": "object",
+      "required": [
+        "preset",
+        "copy"
+      ],
+      "properties": {
+        "preset": {
+          "enum": [
+            "poster",
+            "writing",
+            "scene"
+          ]
+        },
+        "motif": {
+          "enum": [
+            "paperReunion",
+            "pageAssembly",
+            "speakingUp"
+          ]
+        },
+        "copy": {
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "ko": {
+              "$ref": "#/$defs/creativeCopy"
+            },
+            "en": {
+              "$ref": "#/$defs/creativeCopy"
+            },
+            "ja": {
+              "$ref": "#/$defs/creativeCopy"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

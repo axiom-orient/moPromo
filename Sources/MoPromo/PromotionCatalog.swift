@@ -29,6 +29,7 @@ public struct PromotionCatalog: Sendable {
         guard Set(payload.campaigns.map(\.id)).count == payload.campaigns.count else {
             throw ReadError.duplicateCampaignID
         }
+        guard payload.schemaVersion != 4 || !payload.campaigns.contains(where: \.invalidCreative) else { throw ReadError.malformed }
         revision = catalogRevision.rawValue; self.catalogRevision = catalogRevision
         enabled = payload.enabled; validUntil = payload.validUntil
         schemaVersion = payload.schemaVersion
@@ -70,7 +71,8 @@ public struct PromotionCatalog: Sendable {
                 destination: destination, icon: campaign.icon,
                 artwork: schemaVersion == 4 ? campaign.artwork : nil,
                 layout: schemaVersion == 4 ? campaign.layout : .compact,
-                catalogRevision: catalogRevision),
+                catalogRevision: catalogRevision,
+                creative: schemaVersion == 4 ? campaign.creative : nil),
                 startsAt: campaign.startsAt, endsAt: campaign.endsAt)
         }
         return makeRotation(host: host, permitted: schemaVersion == 3 || schemaVersion == 4, entries: entries,
@@ -128,9 +130,11 @@ public struct PromotionCatalog: Sendable {
         let destination: String?
         let artwork: PromotionAsset?
         let layout: PromotionLayout
+        let creative: PromotionCreative?
+        let invalidCreative: Bool
 
         private enum CodingKeys: String, CodingKey {
-            case id, host, target, startsAt, endsAt, description, icon, title, destination, artwork, layout
+            case id, host, target, startsAt, endsAt, description, icon, title, destination, artwork, layout, creative
         }
 
         init(from decoder: any Decoder) throws {
@@ -147,6 +151,8 @@ public struct PromotionCatalog: Sendable {
             destination = try? values.decodeIfPresent(String.self, forKey: .destination)
             artwork = try? values.decodeIfPresent(PromotionAsset.self, forKey: .artwork)
             layout = (try? values.decode(PromotionLayout.self, forKey: .layout)) ?? .compact
+            do { creative = try values.decodeIfPresent(PromotionCreative.self, forKey: .creative); invalidCreative = false }
+            catch { creative = nil; invalidCreative = true }
         }
     }
 }
