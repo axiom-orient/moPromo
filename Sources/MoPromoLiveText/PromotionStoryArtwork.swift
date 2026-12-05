@@ -6,7 +6,6 @@ struct PromotionStoryArtwork: View {
     let progress: Double
     let ink: Color
     let surface: Color
-    let inset: CGFloat
     private var arrival: Double {
         let p = min(1, max(0, (progress - 0.28) / 0.28))
         return p * p * (3 - 2 * p)

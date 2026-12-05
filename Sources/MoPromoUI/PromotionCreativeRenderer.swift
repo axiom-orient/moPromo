@@ -14,6 +14,7 @@ public struct PromotionCreativeRenderer {
         public let surface: Color
         public let rule: Color
         public let accent: Color
+        public let title: Font
         public let body: Font
         public let caption: Font
         public let contentInsets: EdgeInsets
@@ -24,7 +25,7 @@ public struct PromotionCreativeRenderer {
              isPressed: Bool, failure: @escaping (any Error) -> Void) {
             self.card = card; self.language = language; self.icon = icon; self.artwork = artwork
             ink = style.ink; secondaryInk = style.secondaryInk; surface = style.surface
-            rule = style.rule; accent = style.accent; body = style.body; caption = style.caption
+            rule = style.rule; accent = style.accent; title = style.title; body = style.body; caption = style.caption
             contentInsets = EdgeInsets(top: style.inset * 0.5 + 20, leading: style.inset,
                                        bottom: style.inset * 0.5, trailing: 48)
             self.isPressed = isPressed; self.failure = failure

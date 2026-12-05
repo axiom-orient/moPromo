@@ -53,8 +53,11 @@ struct PromotionStoryView: View {
     }
     private var effectiveProgress: Double { allowed && !failed ? progress : 1 }
 
+    private var timing: PromotionStoryTiming { story.timing }
+    private var time: Double { effectiveProgress * timing.duration }
+
     private func ease(_ start: Double, _ end: Double) -> Double {
-        let value = min(1, max(0, (effectiveProgress - start) / (end - start)))
+        let value = min(1, max(0, (time - start) / (end - start)))
         return value * value * (3 - 2 * value)
     }
 
@@ -65,26 +68,33 @@ struct PromotionStoryView: View {
             let top = context.contentInsets.top
             let start = context.contentInsets.leading
             ZStack(alignment: .topLeading) {
-                context.accent.opacity(0.035 * sin(effectiveProgress * .pi))
-                PromotionStoryArtwork(motif: story.motif, progress: effectiveProgress,
-                                      ink: context.ink, surface: context.surface, inset: 0)
-                    .frame(width: 68, height: 54).clipped()
-                    .offset(x: start, y: top)
-                    .opacity(1 - ease(0.74, 0.77))
-                setupCaption(key: key)
-                    .frame(width: readingWidth, height: 54, alignment: .topLeading)
-                    .clipped().offset(x: start + 84, y: top)
-                    .opacity(1 - ease(0.35, 0.37))
-                caption(story.payoff, width: width - start - 84 - context.contentInsets.trailing, prominent: true)
-                    .mask(alignment: .leading) {
-                        Rectangle().scaleEffect(x: ease(0.38, 0.44), anchor: .leading)
-                    }
-                    .opacity(ease(0.38, 0.41) * (1 - ease(0.72, 0.74)))
-                    .offset(x: start + 84, y: top)
-                caption(story.source, width: width - start - context.contentInsets.trailing, prominent: false)
-                    .offset(x: start, y: top)
-                    .opacity(ease(0.78, 0.84))
-
+                if allowed, !failed, progress < 1 || completed == key {
+                    PromotionStoryArtwork(motif: story.motif,
+                        progress: 0.28 + 0.28 * ease(timing.payoffStart, timing.payoffSettled),
+                        ink: context.ink, surface: context.surface)
+                        .offset(x: start, y: top)
+                        .opacity(1 - ease(timing.payoffExit, timing.payoffExit + timing.exitDuration))
+                    setupCaption(key: key)
+                        .frame(width: readingWidth, height: 54, alignment: .topLeading)
+                        .clipped().offset(x: start + 84, y: top)
+                        .opacity(1 - ease(timing.setupEnd, timing.payoffStart))
+                    caption(story.payoff, width: readingWidth, prominent: true)
+                        .mask(alignment: .leading) {
+                            Rectangle().scaleEffect(x: ease(timing.payoffStart, timing.payoffStart + 0.35), anchor: .leading)
+                        }
+                        .opacity(ease(timing.payoffStart, timing.payoffStart + 0.15) *
+                                 (1 - ease(timing.payoffExit, timing.payoffExit + timing.exitDuration)))
+                        .offset(x: start + 84, y: top)
+                    Text(verbatim: story.closing)
+                        .font(context.title.weight(.bold)).foregroundStyle(context.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: max(1, width - start - context.contentInsets.trailing), height: 54, alignment: .leading)
+                        .opacity(ease(timing.closingStart, timing.closingSettled))
+                        .offset(x: start, y: top)
+                } else {
+                    caption(story.source, width: width - start - context.contentInsets.trailing, prominent: false)
+                        .offset(x: start, y: top)
+                }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .clipped().allowsHitTesting(false).accessibilityHidden(true)
@@ -111,14 +121,14 @@ struct PromotionStoryView: View {
     }
 
     private func setupCaption(key: Identity) -> some View {
-        let dust = CGFloat(min(1, max(0, (effectiveProgress - 0.27) / 0.08)))
+        let dust = CGFloat(min(1, max(0, (time - timing.dustStart) / timing.dustDuration)))
         return ZStack(alignment: .topLeading) {
             caption(story.setup, width: readingWidth, prominent: true)
                 .mask(alignment: .leading) {
-                    Rectangle().scaleEffect(x: ease(0, 0.08), anchor: .leading)
+                    Rectangle().scaleEffect(x: ease(0, timing.setupReveal), anchor: .leading)
                 }
                 .opacity(presented ? 1 - Double(dust) : 1)
-            if let prepared, prepared.identity == key, allowed, effectiveProgress < 0.37, !failed {
+            if let prepared, prepared.identity == key, allowed, time < timing.payoffStart, !failed {
                 DustView(source: prepared.source, progress: dust,
                          configuration: prepared.dust,
                          onFailure: { fail($0, key) },
@@ -126,7 +136,7 @@ struct PromotionStoryView: View {
                              guard activeKey == key, allowed, !presented, !failed else { return }
                              presented = true; onEvent(context.card, .dustPresented)
                          })
-                    .opacity(effectiveProgress >= 0.27 ? 1 : 0)
+                    .opacity(time >= timing.dustStart ? 1 : 0)
             }
         }
     }
@@ -164,12 +174,12 @@ struct PromotionStoryView: View {
             try Task.checkCancellation()
             guard activeKey == key, allowed else { return }
             progress = 0
-            onEvent(context.card, .started); stage(.setup)
+            onEvent(context.card, .started)
             let clock = ContinuousClock()
             var previous = clock.now
             var elapsed: Double = 0
             var wait: Double = 0
-            while elapsed < 6 {
+            while elapsed < timing.duration {
                 try await clock.sleep(for: .milliseconds(16))
                 try Task.checkCancellation()
                 guard activeKey == key, allowed, !failed else { return }
@@ -177,13 +187,16 @@ struct PromotionStoryView: View {
                 let delta = previous.duration(to: now).components
                 previous = now
                 let seconds = Double(delta.seconds) + Double(delta.attoseconds) / 1e18
-                if progress >= 0.27 && !presented {
+                if elapsed >= timing.dustStart && !presented {
                     wait += seconds
                     if wait > 0.8 { throw Failure.presentationTimedOut }
                 } else { elapsed += min(seconds, 0.05) }
-                progress = min(1, elapsed / 6)
-                if progress >= 0.86 { stage(.resolution) }
-                else if progress >= 0.46 { stage(.payoff) }
+                progress = min(1, elapsed / timing.duration)
+                if elapsed >= timing.closingSettled { stage(.resolution) }
+                else if elapsed >= timing.payoffExit { stage(.payoffExit) }
+                else if elapsed >= timing.payoffSettled { stage(.payoff) }
+                else if elapsed >= timing.dustStart { stage(.setupExit) }
+                else if elapsed >= timing.setupReveal { stage(.setup) }
             }
             progress = 1; completed = key; stage(.complete); onEvent(context.card, .completed)
         } catch is CancellationError {
