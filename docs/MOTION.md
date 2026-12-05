@@ -125,6 +125,80 @@ QuickTime, catalog/history write, auth/purchase/recovery/deletion or app release
 was performed. Native FPS/energy, legacy-branch interactive rendering and human
 reading/comedy effectiveness remain NOT_RUN/UNVERIFIED.
 
+## Historical capability review — before creator presets
+
+The consumer currently pins the actual [LiveText source](https://github.com/axiom-orient/LiveText/tree/ff4a269047355ec926a06aad7e166ed5f1915659).
+Engine capability and the current advertisement adapter must not be conflated:
+
+| Path | Actual renderer |
+| --- | --- |
+| Sumday paper-gap replies | App-owned prepared content and the canonical `LiveTextWritingRenderer` / `LiveTextWritingDustRenderer` |
+| Optional icon effect | Canonical `LiveTextWritingDustRenderer` on a small prepared glyph |
+| Current full advertisement story | SwiftUI reveal mask and an actual styled-caption snapshot passed to canonical DustKit; not the LiveText writing renderer |
+
+The pinned engine already offers pen/brush/ink/marker/chalk/knockout/colored-pencil
+materials, a renderer-wide ink color, grapheme reveal scheduling and atom-level
+expressive motion/stagger. Those are reusable capabilities, not justification to
+build another effect engine. The used public text-renderer/configuration path has
+one foreground/writing color, not a per-grapheme color map. Custom colored layers
+may be composed, but direct per-character color must not be advertised as already
+wired into this adapter. Preserve source/grapheme shaping if such an extension is
+later justified. Semantic stroke writing, native grapheme reveal and a rectangle
+wipe are also different render paths.
+
+**Proposed creator surface, not an implemented0.7.0 preset chooser:** present
+2–3 stable-ID choices: **poster** (one line), **writing** (canonical writing),
+**scene** (illustrated comic). The CMS, not the consuming diary user or SDK clock,
+owns which options are featured and their order. A changed featured list never
+silently changes an existing selected preset. The existing console currently has
+no such chooser and uses automatic layout; metadata/API names for a future picker
+are not a claim of an end-to-end operational feature.
+
+Neutral decision: do not add another effect engine, unrestricted per-letter editor,
+AI recommender or second settings registry. First prove one canonical writing
+adapter if that creator use case is accepted; then connect the small creator
+surface through the existing publication owner. No runtime, schema or deployment
+change was made for this review.
+
+## Creator presets — 0.8.0
+
+Optional schema4 `creative` metadata selects a stable `poster`, `writing` or
+`scene` ID. `PromotionStories.renderer` consumes it before the existing consumer
+script closure. Missing metadata preserves that closure; a missing creative
+locale uses the original catalog composition rather than a stale local script or
+another language's new caption. Existing catalog descriptions remain unchanged.
+
+- `poster`: the distinct closing headline remains still; `.still` is a display
+  observation, not a fabricated animation-completed event.
+- `writing`: the actual pinned `LiveTextWritingRenderer`, `InlineLiveTextScene`
+  and `.pen(.default)` render the closing in the host ink color. This is the same
+  canonical writing renderer used by Sumday paper-gap replies, with an ad-owned
+  finite lifetime. There is no copied or second handwriting engine. Native
+  shaping and reveal schedules stay in LiveText. A 54pt prepared-height guard
+  rejects overflow; failures reach the existing callback and original source.
+- `scene`: approved setup, payoff, distinct closing and one existing motif reuse
+  the established story/DustKit adapter. Its reveal mask is still distinct from
+  the writing preset's LiveText renderer.
+
+The body retains the 281×54pt text lane within the341×88pt card, fixed brand and
+44pt information action. Writing lasts at least0.8s or the prepared animation's
+longer duration. Only after the ink completes does its `max(3, characters/8+0.5)`
+readable hold begin; it then remains still. A skipped/interrupted writing
+preset shows its selected closing statically without a completion event; a
+preparation/render failure reports the error and shows the original source.
+Existing visibility, foreground, Reduce Motion, Low Power and press/expiry rules
+remain authoritative.
+
+The existing operator console owns2–3 featured choices/order via
+`ADVERTISING_FEATURED_PRESETS`. An existing selected ID excluded from that list
+remains visible as the current selection; no catalogue update auto-selects a new
+format. Old ads open with no selection and keep their previous expression until
+an operator explicitly publishes a new version. The console is a static copy
+preview, not a browser simulation of the native LiveText engine. It uses the
+existing single publish/receipt/version history flow, with no new wizard or ad
+selection engine. v1/v3 omit new metadata; v4 preserves it. No app release is
+implied by SDK or operator publication.
+
 ## Consumer API
 
 Import `MoPromoLiveText` and pass `PromotionLiveText.iconRenderer(isEnabled:preset:onEvent:)`
@@ -261,3 +335,35 @@ No catalog/history mutation, QuickTime, auth/purchase/recovery/deletion, app upl
 App Store review or release was performed. macOS runtime and system motion/power
 setting toggles were not exercised in this revision.
 
+
+## Creator qualification — 2026-12-05
+
+Sumday built the remote product source `5dffc61d26a53e384b8572de4c65aecd0df6632a`
+with zero build issues on the existing iOS26.5 iPhone17 Pro Max simulator.
+The actual production operator published scene/writing/poster metadata; all old
+fields and9 history rows were read back intact, with3 additive versions.
+
+Actual341×88pt captures show the scene's separate props/dialogue/closing and the
+static poster. The first three-format UI case failed its final seen-count because
+the driver opened the menu as writing began: playback was interrupted and did not
+invent a second completion. The original recording retains actual partial writing
+before that interruption. The driver now observes writing without that extra step.
+Only writing was rerun; `CreatorWritingFixed.xcresult` passed1/1 with the unchanged
+product source, actual prepared/started/completed, selected remote closing,
+0.806s writing,3.005s fully revealed hold and normal original-store launch afterward.
+A temporary test-helper optional-type compile error was corrected before this run;
+its zero-execution result and the initial failed case remain preserved.
+
+The other two formats' original captures/events are reused, not claimed as a new
+all-format passing test. The core contract check verified locale/selected ID,
+legacy metadata omission, invalid v4 rejection and original destination. One
+focused real workerd/D1 check verified recommendation exclusion preserving the
+saved ID, immutable publication replay and original history/Push authority.
+The isolated operator UI also kept writing selected when only scene/poster were
+featured. These synthetic identities do not establish production authorization;
+the real owner UI publication/readback supplies that separate evidence.
+
+Evidence root is the host's preserved `sumday-creator-presets-20261205` directory.
+No physical iPhone retest, FPS/energy measurement, auth/IAP/recovery/deletion,
+QuickTime, App Store upload/review/release occurred. Native products were compiled
+before the documentation-only publication commit; their source tree is identical.

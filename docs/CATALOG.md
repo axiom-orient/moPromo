@@ -126,3 +126,28 @@ assumptions, tests and the separate deployment/SDK/consumer adoption boundaries.
 Version 4 uses the same explicit operator approval API as v3. It permits up to 128 campaigns / 128 KiB, optional `title.ja` / `description.ja`, `layout` (`compact`, `editorial`, `visual`) and optional `artwork`. Unknown/missing layout uses compact. Missing/invalid optional Japanese copy uses the required English copy. Legacy v2/v3 selection and limits remain unchanged, including English for Japanese locales. The publisher serves a distinct v4 endpoint and bounded compatible v3 snapshots on the old v1/v3 URLs.
 
 `artwork` uses the same SHA-256 reference shape, with `/v4/assets/<sha256>.png|jpg`. Images are static single-frame PNG/JPEG, at most 512 KiB and 1600px on each side. Icon limits remain 96 KiB / 256px; existing `/v2/assets/` paths remain immutable. The CMS selects a native layout; no downloaded UI code or client selection screen is involved. [Schema](../Schemas/catalog-v4.schema.json).
+
+## Optional creative presets
+
+Only v4 accepts `creative`; v2/v3 keep their previous interpretation.
+
+```json
+"creative": {
+  "preset": "writing",
+  "copy": {"ko": {"closing": "오늘, 한 장 건졌다."}}
+}
+```
+
+`preset` is a stable `poster`, `writing` or `scene` ID. `copy` contains exact
+`ko`, `en` or `ja` entries, each with a required1–24-grapheme `closing`. Optional
+`setup`/`payoff` are1–28 graphemes each. Scene requires both and one `motif`
+(`paperReunion`, `pageAssembly`, `speakingUp`); the publication owner and story
+adapter reject a closing that merely repeats source/dialogue. All supplied copy
+is bounded, nonblank plain text without external whitespace, control/format
+scalars or angle brackets. Invalid creative metadata rejects the v4 catalogue;
+it must not silently report a successful render. The native renderer uses only
+the selected locale's creative entry, otherwise the original catalogue content.
+
+Recommendations are operator-state metadata, separate from this wire object.
+Changing their order/membership never replaces a saved preset. Missing creative
+keeps existing advertisements and their consumer rendering unchanged.

@@ -146,3 +146,13 @@ Version 0.3.1 preserves the pressed creative and destination through a catalog r
 ### 운영 요약
 
 v3/v4는 승인한 서버 URL과 현재 앱 ID만 설정합니다. 광고명·문구·목적지·일정은 서버에서 바꾸고, 앱에는 카드 한 장만 표시합니다. 자기 앱과 만료 광고는 제외하며 광고가 없으면 행과 여백도 만들지 않습니다. 기존 v2 로컬 승인과 앱 데이터·ID·receipt·자동 공유는 그대로 보존합니다.
+
+## Operator-selected creative presets
+
+Optional v4 `creative` metadata selects `poster` (one headline), `writing` (the
+canonical LiveText pen renderer) or `scene` (illustrated dialogue and DustKit).
+Use the existing `PromotionStories.renderer` to consume it. Older ads preserve
+their existing renderer and all open/info/history contracts. The operator's
+2–3 featured options never overwrite a saved stable preset ID. See the
+[motion contract](docs/MOTION.md#creator-presets--080) and
+[creative wire format](docs/CATALOG.md#optional-creative-presets).
